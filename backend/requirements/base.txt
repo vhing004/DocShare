@@ -1,0 +1,30 @@
+Django==5.1.4
+djangorestframework==3.15.2
+django-cors-headers==4.6.0
+djangorestframework-simplejwt==5.3.1
+django-allauth==65.3.0
+dj-rest-auth==7.0.0
+
+# Task queue
+celery==5.4.0
+django-celery-results==2.5.1
+redis==6.1.0
+django-redis==5.4.0
+
+# Database
+psycopg[binary]==3.2.3
+
+# File storage (S3-compatible / MinIO)
+boto3==1.35.76
+django-storages==1.14.4
+
+# Config & utils
+python-decouple==3.8
+Pillow==11.0.0
+
+# AI middleware
+litellm==1.55.0
+
+# File extraction
+pdfplumber==0.11.4
+python-docx==1.1.2
