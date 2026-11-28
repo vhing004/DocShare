@@ -1,0 +1,158 @@
+// ==============================================================================
+// USER & AUTH
+// ==============================================================================
+export type UserRole = 'guest' | 'member' | 'contributor' | 'moderator' | 'admin'
+
+export interface User {
+  id: number
+  username: string
+  email: string
+  display_name: string
+  avatar_url: string | null
+  role: UserRole
+  is_email_verified: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface AuthTokens {
+  access: string
+  refresh: string
+}
+
+// ==============================================================================
+// API RESPONSE
+// ==============================================================================
+export interface ApiResponse<T> {
+  data: T
+  message?: string
+}
+
+export interface PaginatedResponse<T> {
+  count: number
+  next: string | null
+  previous: string | null
+  results: T[]
+}
+
+export interface ApiError {
+  detail?: string
+  [key: string]: string | string[] | undefined
+}
+
+// ==============================================================================
+// HEALTH CHECK
+// ==============================================================================
+export interface HealthStatus {
+  status: 'ok' | 'degraded' | 'error'
+  db: string
+  redis: string
+  celery: string
+}
+
+// ==============================================================================
+// FILE UPLOAD
+// ==============================================================================
+export type FileVisibility = 'public' | 'link_only' | 'private'
+export type FileType = 'pdf' | 'docx' | 'image' | 'other'
+
+export interface UploadedFile {
+  id: number
+  original_name: string
+  file_type: FileType
+  size_bytes: number
+  visibility: FileVisibility
+  created_at: string
+}
+
+// ==============================================================================
+// ĐỀ THI
+// ==============================================================================
+export type ExamStatus = 'draft' | 'processing' | 'review' | 'published'
+export type QuestionType = 'single_choice' | 'multiple_choice' | 'true_false' | 'fill_blank' | 'essay'
+export type ConfidenceLevel = 'green' | 'yellow' | 'red'
+
+export interface Question {
+  id: number
+  content: string
+  question_type: QuestionType
+  options: QuestionOption[]
+  correct_options: number[]
+  explanation: string | null
+  confidence: ConfidenceLevel
+  image_url: string | null
+  order: number
+}
+
+export interface QuestionOption {
+  id: number
+  label: string    // A, B, C, D
+  content: string
+  image_url: string | null
+}
+
+export interface Exam {
+  id: number
+  title: string
+  description: string
+  subject: string
+  grade: string
+  question_count: number
+  duration_minutes: number | null
+  status: ExamStatus
+  visibility: FileVisibility
+  created_by: Pick<User, 'id' | 'display_name' | 'avatar_url'>
+  created_at: string
+  attempt_count: number
+  average_score: number | null
+}
+
+// ==============================================================================
+// LÀM BÀI
+// ==============================================================================
+export type AttemptMode = 'practice' | 'test' | 'review_wrong'
+export type AttemptStatus = 'in_progress' | 'submitted' | 'timed_out'
+
+export interface Attempt {
+  id: number
+  exam_id: number
+  exam_version: number
+  mode: AttemptMode
+  status: AttemptStatus
+  started_at: string
+  submitted_at: string | null
+  time_spent_seconds: number | null
+  score: number | null
+  total_questions: number
+  correct_count: number | null
+}
+
+export interface AttemptAnswer {
+  question_id: number
+  selected_options: number[]
+  fill_answer: string | null
+  is_marked_review: boolean
+  answered_at: string | null
+}
+
+// ==============================================================================
+// NHẬP ĐỀ
+// ==============================================================================
+export type ImportStatus =
+  | 'pending'
+  | 'classifying'
+  | 'extracting'
+  | 'parsing'
+  | 'matching_answers'
+  | 'scoring'
+  | 'done'
+  | 'failed'
+
+export interface ImportSession {
+  id: string   // UUID
+  status: ImportStatus
+  progress_percent: number
+  question_count: number | null
+  error_message: string | null
+  created_at: string
+}

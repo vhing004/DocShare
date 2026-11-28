@@ -1,0 +1,128 @@
+import axios, { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
+import type { HealthStatus } from '@/types'
+
+// ==============================================================================
+// ACCESS TOKEN (lưu trong memory — không localStorage, chống XSS)
+// ==============================================================================
+let accessToken: string | null = null
+
+export const setAccessToken = (token: string | null) => {
+  accessToken = token
+}
+
+export const getAccessToken = () => accessToken
+
+// ==============================================================================
+// AXIOS INSTANCE
+// ==============================================================================
+const apiClient: AxiosInstance = axios.create({
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api',
+  timeout: 15_000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  withCredentials: true, // gửi HttpOnly cookie (refresh token)
+})
+
+// ==============================================================================
+// REQUEST INTERCEPTOR — gắn access token
+// ==============================================================================
+apiClient.interceptors.request.use(
+  (config: InternalAxiosRequestConfig) => {
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`
+    }
+    return config
+  },
+  (error) => Promise.reject(error)
+)
+
+// ==============================================================================
+// RESPONSE INTERCEPTOR — tự refresh token khi 401
+// ==============================================================================
+let isRefreshing = false
+let failedQueue: Array<{
+  resolve: (value: unknown) => void
+  reject: (reason?: unknown) => void
+}> = []
+
+const processQueue = (error: unknown, token: string | null = null) => {
+  failedQueue.forEach(({ resolve, reject }) => {
+    if (error) reject(error)
+    else resolve(token)
+  })
+  failedQueue = []
+}
+
+apiClient.interceptors.response.use(
+  (response: AxiosResponse) => response,
+  async (error) => {
+    const originalRequest = error.config
+
+    // Chỉ xử lý 401 và tránh vòng lặp retry
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      if (isRefreshing) {
+        // Đang refresh rồi — thêm vào queue chờ
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject })
+        }).then((token) => {
+          originalRequest.headers.Authorization = `Bearer ${token}`
+          return apiClient(originalRequest)
+        })
+      }
+
+      originalRequest._retry = true
+      isRefreshing = true
+
+      try {
+        // Refresh token (gửi kèm cookie tự động)
+        const response = await apiClient.post<{ access: string }>('/auth/token/refresh/')
+        const { access } = response.data
+        setAccessToken(access)
+        processQueue(null, access)
+        originalRequest.headers.Authorization = `Bearer ${access}`
+        return apiClient(originalRequest)
+      } catch (refreshError) {
+        processQueue(refreshError, null)
+        setAccessToken(null)
+        // Redirect về login (chỉ chạy được client-side)
+        if (typeof window !== 'undefined') {
+          window.location.href = '/login'
+        }
+        return Promise.reject(refreshError)
+      } finally {
+        isRefreshing = false
+      }
+    }
+
+    return Promise.reject(error)
+  }
+)
+
+// ==============================================================================
+// SERVER-SIDE HELPER (dùng trong Server Components / Route Handlers)
+// ==============================================================================
+
+/**
+ * Gọi health check từ server-side.
+ * Dùng API_INTERNAL_URL (tên service Docker) thay vì NEXT_PUBLIC_API_URL.
+ */
+export async function checkApiHealth(): Promise<HealthStatus> {
+  const baseUrl =
+    process.env.API_INTERNAL_URL ||
+    process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/?$/, '') ||
+    'http://localhost:8000'
+
+  const response = await fetch(`${baseUrl}/api/health/`, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5000),
+  })
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`)
+  }
+
+  return response.json() as Promise<HealthStatus>
+}
+
+export default apiClient

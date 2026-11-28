@@ -1,0 +1,14 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Cache layer: chỉ copy package files trước
+COPY package*.json ./
+RUN npm ci
+
+COPY . .
+
+EXPOSE 3000
+ENV NODE_ENV=development
+
+CMD ["npm", "run", "dev"]
