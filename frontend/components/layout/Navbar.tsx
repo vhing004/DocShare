@@ -1,0 +1,116 @@
+'use client'
+
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { AlertCircle, BookOpen, LogOut, Settings, User as UserIcon } from 'lucide-react'
+import { useAuth } from '@/components/auth/AuthProvider'
+import { resendVerificationEmail } from '@/lib/auth'
+import { useState } from 'react'
+
+export function Navbar() {
+  const { user, isLoading, logout } = useAuth()
+  const router = useRouter()
+  const [resending, setResending] = useState(false)
+  const [resendMsg, setResendMsg] = useState('')
+
+  const handleLogout = async () => {
+    await logout()
+    router.push('/login')
+  }
+
+  const handleResend = async () => {
+    setResending(true)
+    try {
+      const res = await resendVerificationEmail()
+      setResendMsg(res.message)
+    } catch {
+      setResendMsg('Không thể gửi lại email lúc này.')
+    } finally {
+      setResending(false)
+    }
+  }
+
+  return (
+    <>
+      <header className="border-b border-gray-200 bg-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+          <Link href="/" className="flex items-center gap-2 text-xl font-bold text-blue-700">
+            <BookOpen className="h-6 w-6" />
+            <span>DocShare</span>
+          </Link>
+
+          <nav className="flex items-center gap-3">
+            {isLoading ? (
+              <span className="text-sm text-gray-400">Đang tải...</span>
+            ) : user ? (
+              <>
+                <Link
+                  href="/profile"
+                  className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                >
+                  <UserIcon className="h-4 w-4" />
+                  <span>{user.display_name || user.username}</span>
+                </Link>
+                <Link
+                  href="/settings"
+                  className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
+                  title="Cài đặt tài khoản"
+                >
+                  <Settings className="h-4 w-4" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span className="hidden sm:inline">Đăng xuất</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                >
+                  Đăng nhập
+                </Link>
+                <Link
+                  href="/register"
+                  className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+                >
+                  Đăng ký
+                </Link>
+              </>
+            )}
+          </nav>
+        </div>
+      </header>
+
+      {user && !user.is_email_verified && (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>
+                Email <strong>{user.email}</strong> chưa được xác thực. Bạn chỉ có thể xem và làm bài
+                thử, chưa thể đăng nội dung công khai.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {resendMsg && <span className="text-xs text-amber-900">{resendMsg}</span>}
+              <button
+                type="button"
+                onClick={handleResend}
+                disabled={resending}
+                className="rounded bg-amber-600 px-3 py-1 text-xs font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+              >
+                {resending ? 'Đang gửi...' : 'Gửi lại email xác thực'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
