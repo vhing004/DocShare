@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { checkApiHealth } from '@/lib/api'
 
 // Trang home tạm — sẽ được thay bằng trang thật ở Bước 7 (Thư viện đề)
@@ -34,9 +35,25 @@ export default async function HomePage() {
         {apiDetail && <p className="text-gray-500 text-xs">{apiDetail}</p>}
       </div>
 
-      <div className="text-center text-sm text-gray-400">
-        <p>Môi trường dev đang chạy tốt.</p>
-        <p>Bước tiếp theo: Module Tài khoản & Phân quyền.</p>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Link
+          href="/login"
+          className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+        >
+          Đăng nhập
+        </Link>
+        <Link
+          href="/register"
+          className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+        >
+          Đăng ký tài khoản
+        </Link>
+        <Link
+          href="/profile"
+          className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+        >
+          Hồ sơ cá nhân
+        </Link>
       </div>
     </main>
   )
