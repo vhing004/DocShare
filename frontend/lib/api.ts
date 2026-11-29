@@ -58,9 +58,15 @@ apiClient.interceptors.response.use(
   (response: AxiosResponse) => response,
   async (error) => {
     const originalRequest = error.config
+    const requestUrl = originalRequest?.url || ''
+    const isAuthEndpoint =
+      requestUrl.includes('/auth/token/refresh/') ||
+      requestUrl.includes('/auth/login/') ||
+      requestUrl.includes('/auth/register/') ||
+      requestUrl.includes('/auth/google/')
 
-    // Chỉ xử lý 401 và tránh vòng lặp retry
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Chỉ xử lý 401 cho các endpoint thông thường và tránh vòng lặp retry
+    if (error.response?.status === 401 && !originalRequest?._retry && !isAuthEndpoint) {
       if (isRefreshing) {
         // Đang refresh rồi — thêm vào queue chờ
         return new Promise((resolve, reject) => {
@@ -85,10 +91,6 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null)
         setAccessToken(null)
-        // Redirect về login (chỉ chạy được client-side)
-        if (typeof window !== 'undefined') {
-          window.location.href = '/login'
-        }
         return Promise.reject(refreshError)
       } finally {
         isRefreshing = false

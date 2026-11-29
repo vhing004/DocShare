@@ -3,6 +3,19 @@
 // ==============================================================================
 export type UserRole = 'guest' | 'member' | 'contributor' | 'moderator' | 'admin'
 
+export interface PrivacySettings {
+  profile_visibility: 'public' | 'private'
+  email_notifications: boolean
+}
+
+export interface UserProfile {
+  bio: string
+  school: string
+  grade: string
+  interested_subjects: string[]
+  privacy_settings: PrivacySettings
+}
+
 export interface User {
   id: number
   username: string
@@ -13,6 +26,31 @@ export interface User {
   is_email_verified: boolean
   created_at: string
   updated_at: string
+  profile?: UserProfile
+}
+
+export interface PublicUser {
+  id: number
+  username: string
+  display_name: string
+  avatar_url: string | null
+  role: UserRole
+  is_email_verified: boolean
+  created_at: string
+  is_private: boolean
+  bio: string
+  school: string
+  grade: string
+  interested_subjects: string[]
+}
+
+export interface LoginHistoryItem {
+  id: number
+  ip_address: string | null
+  user_agent: string
+  login_method: 'email' | 'google'
+  is_suspicious: boolean
+  created_at: string
 }
 
 export interface AuthTokens {
