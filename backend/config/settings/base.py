@@ -43,7 +43,10 @@ THIRD_PARTY_APPS = [
 
 LOCAL_APPS = [
     "apps.core",
+    "apps.accounts",
 ]
+
+AUTH_USER_MODEL = "accounts.User"
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -283,7 +286,7 @@ DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@docshare.dev"
 EMAIL_SUBJECT_PREFIX = "[DocShare] "
 
 # ==============================================================================
-# DJANGO-ALLAUTH (OAuth2)
+# DJANGO-ALLAUTH & GOOGLE OAUTH2
 # ==============================================================================
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
@@ -300,3 +303,6 @@ SOCIALACCOUNT_PROVIDERS = {
     }
 }
 SITE_ID = 1
+
+GOOGLE_OAUTH_CLIENT_ID = config("GOOGLE_OAUTH_CLIENT_ID", default="")
+FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:3000")
