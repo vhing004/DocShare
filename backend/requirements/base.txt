@@ -21,6 +21,7 @@ django-storages==1.14.4
 # Config & utils
 python-decouple==3.8
 Pillow==11.0.0
+filetype==1.2.0
 
 # AI middleware
 litellm==1.55.0
