@@ -19,6 +19,7 @@ app.autodiscover_tasks()
 app.conf.task_routes = {
     "apps.accounts.tasks.*": {"queue": "high"},
     "apps.notifications.tasks.*": {"queue": "high"},
+    "apps.documents.tasks.*": {"queue": "default"},
     "apps.imports.tasks.*": {"queue": "default"},
     "apps.ai.tasks.*": {"queue": "default"},
     "apps.attempts.tasks.*": {"queue": "low"},

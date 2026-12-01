@@ -1,3 +1,5 @@
+import logging
+
 from django.db import transaction
 from django.db.models import F, Max, Q
 from django.shortcuts import get_object_or_404
@@ -19,7 +21,28 @@ from .serializers import (
     DocumentVersionSerializer,
     DocumentVersionUploadSerializer,
 )
-from .services import DuplicateDetectionService, StorageService
+from .services import MIME_PDF, DuplicateDetectionService, StorageService
+from .tasks import extract_pdf_metadata_task
+
+logger = logging.getLogger(__name__)
+
+
+def _enqueue_pdf_metadata(document_id: int, mime_type: str) -> None:
+    """Đẩy task trích xuất số trang PDF sau khi transaction DB commit thành công."""
+    if mime_type != MIME_PDF:
+        return
+
+    def _dispatch() -> None:
+        try:
+            extract_pdf_metadata_task.delay(document_id)
+        except Exception:
+            logger.warning(
+                "Không thể đẩy task extract_pdf_metadata cho document_id=%s",
+                document_id,
+                exc_info=True,
+            )
+
+    transaction.on_commit(_dispatch)
 
 
 def _get_client_ip(request) -> str | None:
@@ -134,6 +157,7 @@ class DocumentListCreateView(generics.ListCreateAPIView):
                 change_note="Phiên bản đầu tiên",
                 uploaded_by=request.user,
             )
+            _enqueue_pdf_metadata(doc.id, doc.mime_type)
 
         return Response(
             DocumentDetailSerializer(doc, context={"request": request}).data,
@@ -280,6 +304,7 @@ class DocumentVersionListCreateView(generics.ListCreateAPIView):
             doc.file_size = upload_meta["file_size"]
             doc.mime_type = upload_meta["mime_type"]
             doc.sha256_hash = upload_meta["sha256_hash"]
+            doc.page_count = None
             doc.save(
                 update_fields=[
                     "file_path",
@@ -287,9 +312,11 @@ class DocumentVersionListCreateView(generics.ListCreateAPIView):
                     "file_size",
                     "mime_type",
                     "sha256_hash",
+                    "page_count",
                     "updated_at",
                 ]
             )
+            _enqueue_pdf_metadata(doc.id, doc.mime_type)
 
         return Response(
             DocumentVersionSerializer(version, context={"request": request}).data,

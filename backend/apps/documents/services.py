@@ -186,6 +186,18 @@ class StorageService:
         )
 
     @classmethod
+    def download_file_bytes(cls, file_path: str, bucket: str | None = None) -> bytes:
+        """Tải toàn bộ nội dung file từ MinIO về dạng bytes."""
+        target_bucket = bucket or settings.STORAGE_BUCKET_PRIVATE
+        client = cls._get_s3_client()
+        response = client.get_object(Bucket=target_bucket, Key=file_path)
+        body = response["Body"]
+        try:
+            return body.read()
+        finally:
+            body.close()
+
+    @classmethod
     def delete_file(cls, file_path: str, bucket: str | None = None) -> bool:
         """Xóa file khỏi MinIO bucket. Trả về True nếu thành công."""
         target_bucket = bucket or settings.STORAGE_BUCKET_PRIVATE

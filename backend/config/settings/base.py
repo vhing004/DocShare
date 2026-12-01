@@ -1,6 +1,7 @@
 from datetime import timedelta
 from pathlib import Path
 
+from celery.schedules import crontab
 from decouple import Csv, config
 
 # ==============================================================================
@@ -226,6 +227,12 @@ CELERY_TASK_SOFT_TIME_LIMIT = 270  # soft limit 4.5 phút — task có thể d�
 CELERY_TASK_MAX_RETRIES = 3
 CELERY_TASK_DEFAULT_RETRY_DELAY = 60  # thử lại sau 60 giây
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {
+    "cleanup-temp-files-daily": {
+        "task": "apps.documents.tasks.cleanup_temp_files_task",
+        "schedule": crontab(hour=3, minute=0),
+    },
+}
 
 # ==============================================================================
 # FILE STORAGE (MinIO / S3-compatible)
