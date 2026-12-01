@@ -194,3 +194,90 @@ export interface ImportSession {
   error_message: string | null
   created_at: string
 }
+
+// ==============================================================================
+// KHO TÀI LIỆU
+// ==============================================================================
+export type DocumentVisibility = 'public' | 'link_only' | 'private'
+
+export type DocumentSubject =
+  | 'math'
+  | 'physics'
+  | 'chemistry'
+  | 'biology'
+  | 'literature'
+  | 'history'
+  | 'geography'
+  | 'english'
+  | 'informatics'
+  | 'other'
+
+export type DocumentGrade =
+  | 'grade_6'
+  | 'grade_7'
+  | 'grade_8'
+  | 'grade_9'
+  | 'grade_10'
+  | 'grade_11'
+  | 'grade_12'
+  | 'university'
+  | 'other'
+
+export interface DocumentOwner {
+  id: number
+  display_name: string
+  avatar_url: string | null
+}
+
+export interface Document {
+  id: number
+  title: string
+  description: string
+  subject: DocumentSubject
+  grade: DocumentGrade
+  visibility: DocumentVisibility
+  original_filename: string
+  file_size: number
+  mime_type: string
+  page_count: number | null
+  thumbnail_path: string
+  view_count: number
+  download_count: number
+  owner: DocumentOwner
+  created_at: string
+  updated_at: string
+}
+
+export interface DocumentDetail extends Document {
+  sha256_hash: string
+  view_url: string
+  is_owner: boolean
+}
+
+export interface DocumentVersion {
+  id: number
+  version_number: number
+  original_filename: string
+  file_size: number
+  change_note: string
+  uploaded_by: DocumentOwner | null
+  created_at: string
+}
+
+export interface DocumentUploadResult {
+  isDuplicate: boolean
+  detail?: string
+  document: DocumentDetail
+}
+
+export interface DocumentDownloadResponse {
+  download_url: string
+  filename: string
+  expires_in: number
+}
+
+export interface UploadProgress {
+  loaded: number
+  total: number
+  percent: number
+}
