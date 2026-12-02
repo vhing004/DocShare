@@ -34,6 +34,12 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: false,
   },
+
+  // Tắt alias canvas cho react-pdf (pdfjs-dist) trên Next.js 14
+  webpack: (config) => {
+    config.resolve.alias.canvas = false
+    return config
+  },
 }
 
 export default nextConfig

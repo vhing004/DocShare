@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, BookOpen, LogOut, Settings, User as UserIcon } from 'lucide-react'
+import { AlertCircle, BookOpen, FolderOpen, LogOut, Settings, Upload, User as UserIcon } from 'lucide-react'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { resendVerificationEmail } from '@/lib/auth'
 import { useState } from 'react'
@@ -34,16 +34,38 @@ export function Navbar() {
     <>
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2 text-xl font-bold text-blue-700">
-            <BookOpen className="h-6 w-6" />
-            <span>DocShare</span>
-          </Link>
+          <div className="flex items-center gap-6">
+            <Link href="/" className="flex items-center gap-2 text-xl font-bold text-blue-700">
+              <BookOpen className="h-6 w-6" />
+              <span>DocShare</span>
+            </Link>
+            <Link
+              href="/documents"
+              className="hidden items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-blue-600 sm:inline-flex"
+            >
+              <FolderOpen className="h-4 w-4" />
+              <span>Kho tài liệu</span>
+            </Link>
+          </div>
 
           <nav className="flex items-center gap-3">
             {isLoading ? (
               <span className="text-sm text-gray-400">Đang tải...</span>
             ) : user ? (
               <>
+                <Link
+                  href="/documents/upload"
+                  className="hidden items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 sm:inline-flex"
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>Tải lên</span>
+                </Link>
+                <Link
+                  href="/documents/mine"
+                  className="hidden rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 md:inline-block"
+                >
+                  Tài liệu của tôi
+                </Link>
                 <Link
                   href="/profile"
                   className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100"
