@@ -133,6 +133,21 @@ class TestStorageServiceHashAndUpload:
         assert ok is True
         mock_client.delete_object.assert_called_once()
 
+    @patch("apps.documents.services.StorageService._get_s3_client")
+    def test_upload_file_succeeds_when_boto3_closes_stream(self, mock_get_client):
+        """Mô phỏng hành vi boto3 upload_fileobj tự đóng file stream sau khi upload."""
+        mock_client = MagicMock()
+        mock_client.upload_fileobj.side_effect = lambda file_obj, *_args, **_kwargs: (
+            file_obj.close()
+        )
+        mock_get_client.return_value = mock_client
+
+        pdf_stream = io.BytesIO(b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n")
+        meta = StorageService.upload_file(pdf_stream, user_id=7, original_filename="test.pdf")
+
+        assert meta["file_path"].startswith("7/")
+        assert meta["mime_type"] == MIME_PDF
+
 
 @pytest.mark.django_db
 class TestDuplicateDetectionService:

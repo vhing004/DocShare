@@ -141,7 +141,6 @@ class StorageService:
             minio_key,
             ExtraArgs={"ContentType": mime_type},
         )
-        file_obj.seek(0)
 
         return {
             "file_path": minio_key,

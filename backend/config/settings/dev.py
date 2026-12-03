@@ -21,6 +21,9 @@ EMAIL_HOST = config("EMAIL_HOST", default="mailpit")
 EMAIL_PORT = config("EMAIL_PORT", default=1025, cast=int)
 EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=False, cast=bool)
 
+# MinIO public URL cho trình duyệt truy cập Presigned URL ở local
+MINIO_PUBLIC_ENDPOINT = config("MINIO_PUBLIC_ENDPOINT", default="http://localhost:9000")
+
 # Logging chi tiết hơn trong dev
 LOGGING = {
     "version": 1,

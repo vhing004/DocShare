@@ -240,6 +240,7 @@ CELERY_BEAT_SCHEDULE = {
 AWS_ACCESS_KEY_ID = config("MINIO_ACCESS_KEY", default="minioadmin")
 AWS_SECRET_ACCESS_KEY = config("MINIO_SECRET_KEY", default="minioadmin123")
 AWS_S3_ENDPOINT_URL = config("MINIO_ENDPOINT", default="http://localhost:9000")
+MINIO_PUBLIC_ENDPOINT = config("MINIO_PUBLIC_ENDPOINT", default="") or AWS_S3_ENDPOINT_URL
 AWS_S3_REGION_NAME = "us-east-1"
 AWS_DEFAULT_ACL = None
 AWS_S3_FILE_OVERWRITE = False
