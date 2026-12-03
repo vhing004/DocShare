@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import {
   AlertCircle,
   BookOpen,
+  FilePlus2,
   FolderOpen,
   LogOut,
   Menu,
@@ -56,6 +57,13 @@ export function Navbar() {
             >
               <FolderOpen className="h-4 w-4" />
               <span>Kho tài liệu</span>
+            </Link>
+            <Link
+              href="/import"
+              className="hidden items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-blue-600 sm:inline-flex"
+            >
+              <FilePlus2 className="h-4 w-4" />
+              <span>Nhập đề</span>
             </Link>
           </div>
 
@@ -140,6 +148,14 @@ export function Navbar() {
               >
                 <FolderOpen className="h-4 w-4" />
                 <span>Kho tài liệu</span>
+              </Link>
+              <Link
+                href="/import"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-gray-50"
+              >
+                <FilePlus2 className="h-4 w-4" />
+                <span>Nhập đề</span>
               </Link>
               {user && (
                 <>

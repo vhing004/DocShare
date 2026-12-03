@@ -176,23 +176,87 @@ export interface AttemptAnswer {
 // ==============================================================================
 // NHẬP ĐỀ
 // ==============================================================================
-export type ImportStatus =
+export type ImportStatus = 'pending' | 'processing' | 'completed' | 'failed'
+
+export type FileClassification =
   | 'pending'
-  | 'classifying'
-  | 'extracting'
-  | 'parsing'
-  | 'matching_answers'
-  | 'scoring'
-  | 'done'
-  | 'failed'
+  | 'pdf_text'
+  | 'docx'
+  | 'pdf_scanned'
+  | 'invalid'
+
+export type ImportConfidenceLevel = 'high' | 'medium' | 'low'
+
+export type AnswerSource =
+  | 'inline_format'
+  | 'answer_table'
+  | 'answer_file'
+  | 'solution'
+  | 'none'
+
+export interface ImportLog {
+  id: number
+  step: string
+  level: 'info' | 'warning' | 'error'
+  message: string
+  created_at: string
+}
+
+export interface ParsedQuestionOption {
+  id: number
+  label: string
+  content: string
+  is_correct: boolean
+  order_index: number
+}
+
+export interface ParsedQuestion {
+  id: number
+  order_index: number
+  question_number: number | null
+  content: string
+  question_type: 'single_choice'
+  correct_answer: string
+  answer_source: AnswerSource
+  explanation: string
+  source_page: number | null
+  confidence_score: number
+  confidence_level: ImportConfidenceLevel
+  confidence_reasons: string[]
+  is_skipped: boolean
+  options: ParsedQuestionOption[]
+}
 
 export interface ImportSession {
-  id: string   // UUID
+  id: string // UUID
+  title: string
+  subject: DocumentSubject
+  grade: DocumentGrade
+  year: number | null
+  source_filename: string
+  source_file_size: number
+  file_classification: FileClassification
   status: ImportStatus
   progress_percent: number
-  question_count: number | null
-  error_message: string | null
+  total_pages: number | null
+  total_questions: number
+  green_count: number
+  yellow_count: number
+  red_count: number
+  error_message: string
   created_at: string
+  updated_at: string
+}
+
+export interface ImportSessionDetail extends ImportSession {
+  answer_filename: string
+  raw_metadata: {
+    header_lines?: string[]
+    warnings?: string[]
+    duration_ms?: number
+  }
+  logs: ImportLog[]
+  source_file_url: string | null
 }
 
 // ==============================================================================
