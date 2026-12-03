@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import {
   fetchCurrentUser,
+  hasSessionFlag,
   loginUser,
   loginWithGoogleCredential,
   logoutUser,
@@ -36,11 +37,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(me)
   }, [])
 
-  // Silent refresh khi tải trang để khôi phục phiên từ HttpOnly cookie
+  // Silent refresh khi tải trang chỉ chạy nếu có dấu hiệu phiên trước đó (tránh lỗi Console 401 cho khách)
   useEffect(() => {
     let isMounted = true
     const initAuth = async () => {
       try {
+        if (!hasSessionFlag()) return
         const token = await refreshAccessToken()
         if (token && isMounted) {
           const me = await fetchCurrentUser()

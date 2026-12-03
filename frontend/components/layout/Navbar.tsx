@@ -2,7 +2,17 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, BookOpen, FolderOpen, LogOut, Settings, Upload, User as UserIcon } from 'lucide-react'
+import {
+  AlertCircle,
+  BookOpen,
+  FolderOpen,
+  LogOut,
+  Menu,
+  Settings,
+  Upload,
+  User as UserIcon,
+  X,
+} from 'lucide-react'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { resendVerificationEmail } from '@/lib/auth'
 import { useState } from 'react'
@@ -12,6 +22,7 @@ export function Navbar() {
   const router = useRouter()
   const [resending, setResending] = useState(false)
   const [resendMsg, setResendMsg] = useState('')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const handleLogout = async () => {
     await logout()
@@ -75,6 +86,7 @@ export function Navbar() {
                 </Link>
                 <Link
                   href="/settings"
+                  aria-label="Cài đặt tài khoản"
                   className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
                   title="Cài đặt tài khoản"
                 >
@@ -83,6 +95,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={handleLogout}
+                  aria-label="Đăng xuất"
                   className="flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
                 >
                   <LogOut className="h-4 w-4" />
@@ -105,8 +118,51 @@ export function Navbar() {
                 </Link>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
+              className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 md:hidden"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </nav>
         </div>
+
+        {mobileMenuOpen && (
+          <div className="border-t border-gray-100 bg-white px-4 py-3 md:hidden">
+            <div className="flex flex-col gap-1.5 text-sm font-medium text-gray-700">
+              <Link
+                href="/documents"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-gray-50"
+              >
+                <FolderOpen className="h-4 w-4" />
+                <span>Kho tài liệu</span>
+              </Link>
+              {user && (
+                <>
+                  <Link
+                    href="/documents/mine"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="rounded-lg px-3 py-2 hover:bg-gray-50"
+                  >
+                    Tài liệu của tôi
+                  </Link>
+                  <Link
+                    href="/documents/upload"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-blue-700"
+                  >
+                    <Upload className="h-4 w-4" />
+                    <span>Tải lên tài liệu</span>
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
       {user && !user.is_email_verified && (

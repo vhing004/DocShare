@@ -72,11 +72,7 @@ export function GoogleLoginButton({ onSuccess, onError }: GoogleLoginButtonProps
   }, [clientId, onError, onSuccess])
 
   if (!clientId) {
-    return (
-      <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-center text-xs text-gray-500">
-        Đăng nhập Google chưa cấu hình (<code>NEXT_PUBLIC_GOOGLE_CLIENT_ID</code>)
-      </div>
-    )
+    return null
   }
 
   return <div ref={buttonRef} className="flex justify-center" />

@@ -1,6 +1,27 @@
 import apiClient, { setAccessToken } from '@/lib/api'
 import type { LoginHistoryItem, PrivacySettings, PublicUser, User } from '@/types'
 
+const SESSION_FLAG_KEY = 'docshare_has_session'
+
+export function hasSessionFlag(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem(SESSION_FLAG_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function setSessionFlag(active: boolean): void {
+  if (typeof window === 'undefined') return
+  try {
+    if (active) window.localStorage.setItem(SESSION_FLAG_KEY, '1')
+    else window.localStorage.removeItem(SESSION_FLAG_KEY)
+  } catch {
+    // Bỏ qua khi storage bị chặn
+  }
+}
+
 export interface AuthResponse {
   access: string
   user: User
@@ -32,18 +53,21 @@ export interface UpdateProfilePayload {
 export async function registerUser(payload: RegisterPayload): Promise<AuthResponse> {
   const { data } = await apiClient.post<AuthResponse>('/auth/register/', payload)
   setAccessToken(data.access)
+  setSessionFlag(true)
   return data
 }
 
 export async function loginUser(payload: LoginPayload): Promise<AuthResponse> {
   const { data } = await apiClient.post<AuthResponse>('/auth/login/', payload)
   setAccessToken(data.access)
+  setSessionFlag(true)
   return data
 }
 
 export async function loginWithGoogleCredential(credential: string): Promise<AuthResponse> {
   const { data } = await apiClient.post<AuthResponse>('/auth/google/', { credential })
   setAccessToken(data.access)
+  setSessionFlag(true)
   return data
 }
 
@@ -51,9 +75,11 @@ export async function refreshAccessToken(): Promise<string | null> {
   try {
     const { data } = await apiClient.post<{ access: string }>('/auth/token/refresh/')
     setAccessToken(data.access)
+    setSessionFlag(true)
     return data.access
   } catch {
     setAccessToken(null)
+    setSessionFlag(false)
     return null
   }
 }
@@ -63,6 +89,7 @@ export async function logoutUser(): Promise<void> {
     await apiClient.post('/auth/logout/')
   } finally {
     setAccessToken(null)
+    setSessionFlag(false)
   }
 }
 
@@ -71,6 +98,7 @@ export async function logoutAllDevices(): Promise<{ revoked_sessions: number; me
     '/auth/logout-all/'
   )
   setAccessToken(null)
+  setSessionFlag(false)
   return data
 }
 

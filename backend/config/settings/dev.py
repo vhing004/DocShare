@@ -1,3 +1,5 @@
+from decouple import config
+
 from .base import *  # noqa: F401, F403
 
 DEBUG = True
@@ -13,8 +15,11 @@ INSTALLED_APPS += ["debug_toolbar"]  # noqa: F405
 MIDDLEWARE += ["debug_toolbar.middleware.DebugToolbarMiddleware"]  # noqa: F405
 INTERNAL_IPS = ["127.0.0.1"]
 
-# Email: in ra console thay vì gửi thật
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# Email: dùng Mailpit SMTP ở local dev (xem thư tại http://localhost:8025)
+EMAIL_BACKEND = config("EMAIL_BACKEND", default="django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = config("EMAIL_HOST", default="mailpit")
+EMAIL_PORT = config("EMAIL_PORT", default=1025, cast=int)
+EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=False, cast=bool)
 
 # Logging chi tiết hơn trong dev
 LOGGING = {
