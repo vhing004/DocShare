@@ -4,12 +4,15 @@ import type {
   AnswerSource,
   DocumentGrade,
   DocumentSubject,
+  DocumentVisibility,
+  ExamDifficulty,
   ImportConfidenceLevel,
   ImportSession,
   ImportSessionDetail,
   ImportStatus,
   PaginatedResponse,
   ParsedQuestion,
+  PublishedExam,
   UploadProgress,
 } from '@/types'
 
@@ -81,6 +84,92 @@ export async function listImportQuestions(
   const res = await apiClient.get<PaginatedResponse<ParsedQuestion>>(`/imports/${id}/questions/`, {
     params,
   })
+  return res.data
+}
+
+export interface QuestionOptionInput {
+  label: string
+  content: string
+}
+
+export interface ParsedQuestionWritePayload {
+  content?: string
+  explanation?: string
+  correct_answer?: string
+  is_skipped?: boolean
+  source_page?: number | null
+  options?: QuestionOptionInput[]
+  after_question_id?: number | null
+}
+
+export interface PublishExamPayload {
+  title: string
+  description?: string
+  subject: DocumentSubject
+  grade: DocumentGrade
+  year?: number | null
+  difficulty: ExamDifficulty
+  duration_minutes: number
+  visibility: DocumentVisibility
+  shuffle_questions: boolean
+  shuffle_options: boolean
+  show_answer_immediately: boolean
+}
+
+export async function getImportPreviewHtml(id: string): Promise<string> {
+  const res = await apiClient.get<{ html: string }>(`/imports/${id}/preview-html/`)
+  return res.data.html
+}
+
+export async function createImportQuestion(
+  sessionId: string,
+  payload: ParsedQuestionWritePayload
+): Promise<ParsedQuestion> {
+  const res = await apiClient.post<ParsedQuestion>(`/imports/${sessionId}/questions/`, payload)
+  return res.data
+}
+
+export async function updateImportQuestion(
+  sessionId: string,
+  questionId: number,
+  payload: ParsedQuestionWritePayload
+): Promise<ParsedQuestion> {
+  const res = await apiClient.patch<ParsedQuestion>(
+    `/imports/${sessionId}/questions/${questionId}/`,
+    payload
+  )
+  return res.data
+}
+
+export async function deleteImportQuestion(sessionId: string, questionId: number): Promise<void> {
+  await apiClient.delete(`/imports/${sessionId}/questions/${questionId}/`)
+}
+
+export async function mergeNextImportQuestion(
+  sessionId: string,
+  questionId: number
+): Promise<ParsedQuestion> {
+  const res = await apiClient.post<ParsedQuestion>(
+    `/imports/${sessionId}/questions/${questionId}/merge-next/`
+  )
+  return res.data
+}
+
+export async function reorderImportQuestions(
+  sessionId: string,
+  questionIds: number[]
+): Promise<ParsedQuestion[]> {
+  const res = await apiClient.post<ParsedQuestion[]>(`/imports/${sessionId}/questions/reorder/`, {
+    question_ids: questionIds,
+  })
+  return res.data
+}
+
+export async function publishImportSession(
+  sessionId: string,
+  payload: PublishExamPayload
+): Promise<PublishedExam> {
+  const res = await apiClient.post<PublishedExam>(`/imports/${sessionId}/publish/`, payload)
   return res.data
 }
 

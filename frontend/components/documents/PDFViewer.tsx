@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Document, Page, pdfjs } from 'react-pdf'
 import { ChevronLeft, ChevronRight, ExternalLink, Loader2, ZoomIn, ZoomOut } from 'lucide-react'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
@@ -11,13 +11,20 @@ pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.vers
 interface PDFViewerProps {
   url: string
   title?: string
+  targetPage?: number | null
 }
 
-export function PDFViewer({ url, title }: PDFViewerProps) {
+export function PDFViewer({ url, title, targetPage }: PDFViewerProps) {
   const [numPages, setNumPages] = useState<number>(0)
   const [pageNumber, setPageNumber] = useState<number>(1)
   const [scale, setScale] = useState<number>(1.0)
   const [loadError, setLoadError] = useState<boolean>(false)
+
+  useEffect(() => {
+    if (!targetPage || targetPage < 1) return
+    if (numPages > 0 && targetPage > numPages) return
+    setPageNumber(targetPage)
+  }, [targetPage, numPages])
 
   const handlePrev = () => setPageNumber((prev) => Math.max(1, prev - 1))
   const handleNext = () => setPageNumber((prev) => Math.min(numPages || 1, prev + 1))

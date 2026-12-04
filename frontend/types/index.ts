@@ -244,6 +244,33 @@ export interface ImportSession {
   yellow_count: number
   red_count: number
   error_message: string
+  published_exam: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ExamDifficulty = 'easy' | 'medium' | 'hard' | 'mixed'
+
+export interface PublishedExam {
+  id: string
+  title: string
+  description: string
+  subject: DocumentSubject
+  grade: DocumentGrade
+  year: number | null
+  difficulty: ExamDifficulty
+  duration_minutes: number
+  visibility: DocumentVisibility
+  status: 'draft' | 'published'
+  shuffle_questions: boolean
+  shuffle_options: boolean
+  show_answer_immediately: boolean
+  question_count: number
+  attempt_count: number
+  average_score: number | null
+  current_version: number
+  owner: DocumentOwner
+  is_owner?: boolean
   created_at: string
   updated_at: string
 }
