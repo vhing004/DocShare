@@ -47,6 +47,7 @@ LOCAL_APPS = [
     "apps.accounts",
     "apps.documents",
     "apps.imports",
+    "apps.exams",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

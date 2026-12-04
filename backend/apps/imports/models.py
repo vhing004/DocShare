@@ -146,6 +146,14 @@ class ImportSession(TimeStampedModel):
         blank=True,
         verbose_name="Metadata bổ sung",
     )
+    published_exam = models.ForeignKey(
+        "exams.Exam",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="source_import_sessions",
+        verbose_name="Đề thi đã xuất bản",
+    )
 
     class Meta:
         db_table = "import_sessions"
