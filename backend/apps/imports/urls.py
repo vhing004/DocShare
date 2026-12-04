@@ -14,7 +14,11 @@ from .views import (
 urlpatterns = [
     path("", ImportSessionListCreateView.as_view(), name="import-list-create"),
     path("<uuid:pk>/", ImportSessionDetailView.as_view(), name="import-detail"),
-    path("<uuid:pk>/preview-html/", ImportSessionPreviewHtmlView.as_view(), name="import-preview-html"),
+    path(
+        "<uuid:pk>/preview-html/",
+        ImportSessionPreviewHtmlView.as_view(),
+        name="import-preview-html",
+    ),
     path("<uuid:pk>/publish/", ImportSessionPublishView.as_view(), name="import-publish"),
     path("<uuid:pk>/publish/", ImportSessionPublishView.as_view(), name="import-publish"),
     path("<uuid:pk>/questions/", ImportSessionQuestionsView.as_view(), name="import-questions"),

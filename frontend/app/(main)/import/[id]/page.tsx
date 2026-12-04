@@ -137,17 +137,27 @@ export default function ImportDetailPage() {
           </p>
         </div>
 
-        {session.source_file_url && (
-          <a
-            href={session.source_file_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            <FileText className="h-4 w-4" />
-            Xem tệp gốc
-          </a>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {session.status === 'completed' && (
+            <Link
+              href={`/import/${session.id}/review`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              {session.published_exam ? 'Xem lại đề đã xuất bản' : 'Xem lại & Chỉnh sửa đề'}
+            </Link>
+          )}
+          {session.source_file_url && (
+            <a
+              href={session.source_file_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              <FileText className="h-4 w-4" />
+              Xem tệp gốc
+            </a>
+          )}
+        </div>
       </div>
 
       {/* Khối tiến độ & trạng thái */}
