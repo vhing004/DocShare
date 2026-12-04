@@ -5,21 +5,38 @@ from django.conf import settings
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsEmailVerified
 from apps.documents.models import Grade, Subject
 from apps.documents.services import StorageService
-from apps.imports.models import ConfidenceLevel, ImportSession, ImportStatus, ParsedQuestion
+from apps.imports.models import (
+    AnswerSource,
+    ConfidenceLevel,
+    FileClassification,
+    ImportSession,
+    ImportStatus,
+    ParsedQuestion,
+    QuestionOption,
+)
 from apps.imports.permissions import IsImportOwner
 from apps.imports.serializers import (
     ImportSessionCreateSerializer,
     ImportSessionDetailSerializer,
     ImportSessionListSerializer,
     ParsedQuestionSerializer,
+    ParsedQuestionWriteSerializer,
+    QuestionReorderSerializer,
+)
+from apps.imports.services.review import (
+    recalculate_question_confidence,
+    render_docx_preview_html,
+    resequence_session_questions,
+    sync_session_counts,
 )
 from apps.imports.tasks import process_import_session_task
 
@@ -155,21 +172,338 @@ class ImportSessionDetailView(generics.RetrieveDestroyAPIView):
         instance.delete()
 
 
-class ImportSessionQuestionsView(generics.ListAPIView):
+class ImportSessionQuestionsView(generics.ListCreateAPIView):
     """
-    GET /api/imports/<id>/questions/ — Danh sách câu hỏi đã phân tích của phiên nhập đề.
-    Hỗ trợ lọc ?confidence_level=high|medium|low.
+    GET  /api/imports/<id>/questions/ — Danh sách câu hỏi đã phân tích của phiên nhập đề.
+    POST /api/imports/<id>/questions/ — Thêm câu hỏi mới trong lúc xem lại & chỉnh sửa.
     """
 
     permission_classes = [IsAuthenticated, IsImportOwner]
     serializer_class = ParsedQuestionSerializer
+    parser_classes = [JSONParser]
 
-    def get_queryset(self):
+    def _get_session(self) -> ImportSession:
         session = get_object_or_404(ImportSession, pk=self.kwargs["pk"])
         self.check_object_permissions(self.request, session)
+        return session
 
+    def get_queryset(self):
+        session = self._get_session()
         queryset = ParsedQuestion.objects.filter(session=session).prefetch_related("options")
         level = self.request.query_params.get("confidence_level")
         if level in {ConfidenceLevel.HIGH, ConfidenceLevel.MEDIUM, ConfidenceLevel.LOW}:
             queryset = queryset.filter(confidence_level=level)
         return queryset
+
+    def create(self, request, *args, **kwargs):
+        session = self._get_session()
+        if session.status != ImportStatus.COMPLETED:
+            return Response(
+                {"detail": "Chỉ có thể chỉnh sửa khi phiên nhập đề đã phân tích xong."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = ParsedQuestionWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        options_data = data.get("options")
+        if options_data is None:
+            options_data = [
+                {"label": "A", "content": ""},
+                {"label": "B", "content": ""},
+                {"label": "C", "content": ""},
+                {"label": "D", "content": ""},
+            ]
+
+        correct_answer = data.get("correct_answer", "")
+        with transaction.atomic():
+            after_id = data.get("after_question_id")
+            if after_id:
+                anchor = get_object_or_404(ParsedQuestion, pk=after_id, session=session)
+                insert_order = anchor.order_index + 1
+                ParsedQuestion.objects.filter(
+                    session=session, order_index__gte=insert_order
+                ).update(order_index=models_f_add("order_index", 1))
+            else:
+                last_q = session.questions.order_by("-order_index").first()
+                insert_order = (last_q.order_index + 1) if last_q else 1
+
+            question = ParsedQuestion.objects.create(
+                session=session,
+                order_index=insert_order,
+                question_number=insert_order,
+                content=data.get("content", ""),
+                explanation=data.get("explanation", ""),
+                correct_answer=correct_answer,
+                answer_source=AnswerSource.INLINE_FORMAT if correct_answer else AnswerSource.NONE,
+                source_page=data.get("source_page"),
+                is_skipped=data.get("is_skipped", False),
+            )
+            QuestionOption.objects.bulk_create(
+                [
+                    QuestionOption(
+                        question=question,
+                        label=opt["label"],
+                        content=opt.get("content", ""),
+                        is_correct=(opt["label"] == correct_answer),
+                        order_index=idx,
+                    )
+                    for idx, opt in enumerate(options_data, start=1)
+                ]
+            )
+            resequence_session_questions(session)
+            recalculate_question_confidence(question)
+            sync_session_counts(session)
+
+        question.refresh_from_db()
+        return Response(ParsedQuestionSerializer(question).data, status=status.HTTP_201_CREATED)
+
+
+def models_f_add(field_name: str, delta: int):
+    from django.db.models import F
+
+    return F(field_name) + delta
+
+
+class ImportSessionPreviewHtmlView(APIView):
+    """GET /api/imports/<id>/preview-html/ — Trả về HTML xem trước cho file DOCX gốc."""
+
+    permission_classes = [IsAuthenticated, IsImportOwner]
+
+    def get(self, request, pk):
+        session = get_object_or_404(ImportSession, pk=pk)
+        self.check_object_permissions(request, session)
+
+        if session.file_classification != FileClassification.DOCX:
+            return Response(
+                {"detail": "Chỉ hỗ trợ xem trước HTML cho tệp DOCX."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        file_bytes = StorageService.download_file_bytes(session.source_file_path)
+        preview_html = render_docx_preview_html(file_bytes)
+        return Response({"html": preview_html})
+
+
+class ParsedQuestionDetailView(APIView):
+    """
+    PATCH  /api/imports/<id>/questions/<qid>/ — Cập nhật nội dung, phương án, đáp án, trạng thái bỏ qua.
+    DELETE /api/imports/<id>/questions/<qid>/ — Xóa câu hỏi khỏi phiên nhập đề.
+    """
+
+    permission_classes = [IsAuthenticated, IsImportOwner]
+    parser_classes = [JSONParser]
+
+    def _get_session_and_question(self, request, pk, qid) -> tuple[ImportSession, ParsedQuestion]:
+        session = get_object_or_404(ImportSession, pk=pk)
+        self.check_object_permissions(request, session)
+        if session.status != ImportStatus.COMPLETED:
+            raise ValueError("Chỉ có thể chỉnh sửa khi phiên nhập đề đã phân tích xong.")
+        question = get_object_or_404(ParsedQuestion, pk=qid, session=session)
+        return session, question
+
+    def patch(self, request, pk, qid):
+        try:
+            session, question = self._get_session_and_question(request, pk, qid)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = ParsedQuestionWriteSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            if "content" in data:
+                question.content = data["content"]
+            if "explanation" in data:
+                question.explanation = data["explanation"]
+            if "is_skipped" in data:
+                question.is_skipped = data["is_skipped"]
+            if "source_page" in data:
+                question.source_page = data["source_page"]
+
+            if "correct_answer" in data:
+                question.correct_answer = data["correct_answer"]
+                if data["correct_answer"] and question.answer_source == AnswerSource.NONE:
+                    question.answer_source = AnswerSource.INLINE_FORMAT
+                elif not data["correct_answer"]:
+                    question.answer_source = AnswerSource.NONE
+
+            question.save()
+
+            if "options" in data:
+                question.options.all().delete()
+                QuestionOption.objects.bulk_create(
+                    [
+                        QuestionOption(
+                            question=question,
+                            label=opt["label"],
+                            content=opt.get("content", ""),
+                            is_correct=(opt["label"] == question.correct_answer),
+                            order_index=idx,
+                        )
+                        for idx, opt in enumerate(data["options"], start=1)
+                    ]
+                )
+            elif "correct_answer" in data:
+                for opt in question.options.all():
+                    should_correct = opt.label.upper() == question.correct_answer
+                    if opt.is_correct != should_correct:
+                        opt.is_correct = should_correct
+                        opt.save(update_fields=["is_correct", "updated_at"])
+
+            recalculate_question_confidence(question)
+            sync_session_counts(session)
+
+        question.refresh_from_db()
+        return Response(ParsedQuestionSerializer(question).data)
+
+    def delete(self, request, pk, qid):
+        try:
+            session, question = self._get_session_and_question(request, pk, qid)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            question.delete()
+            resequence_session_questions(session)
+            sync_session_counts(session)
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ParsedQuestionMergeNextView(APIView):
+    """POST /api/imports/<id>/questions/<qid>/merge-next/ — Gộp câu hiện tại với câu kế tiếp."""
+
+    permission_classes = [IsAuthenticated, IsImportOwner]
+
+    def post(self, request, pk, qid):
+        session = get_object_or_404(ImportSession, pk=pk)
+        self.check_object_permissions(request, session)
+        if session.status != ImportStatus.COMPLETED:
+            return Response(
+                {"detail": "Chỉ có thể chỉnh sửa khi phiên nhập đề đã phân tích xong."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        current_q = get_object_or_404(ParsedQuestion, pk=qid, session=session)
+        next_q = (
+            session.questions.filter(order_index__gt=current_q.order_index)
+            .order_by("order_index", "id")
+            .first()
+        )
+        if next_q is None:
+            return Response(
+                {"detail": "Không có câu hỏi kế tiếp để gộp."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            merged_content = "\n".join(
+                part for part in [current_q.content.strip(), next_q.content.strip()] if part
+            )
+            current_q.content = merged_content
+
+            if next_q.explanation.strip():
+                current_q.explanation = "\n".join(
+                    part
+                    for part in [current_q.explanation.strip(), next_q.explanation.strip()]
+                    if part
+                )
+
+            current_options = list(current_q.options.order_by("order_index"))
+            next_options = list(next_q.options.order_by("order_index"))
+            if next_options:
+                if not current_q.correct_answer and next_q.correct_answer:
+                    current_q.correct_answer = next_q.correct_answer
+                    current_q.answer_source = next_q.answer_source
+
+                if len(current_options) < 2 or (
+                    len(current_options) < len(next_options)
+                    and {o.label.upper() for o in current_options}.issubset(
+                        {o.label.upper() for o in next_options}
+                    )
+                ):
+                    current_q.options.all().delete()
+                    QuestionOption.objects.bulk_create(
+                        [
+                            QuestionOption(
+                                question=current_q,
+                                label=opt.label,
+                                content=opt.content,
+                                is_correct=(opt.label.upper() == current_q.correct_answer),
+                                order_index=idx,
+                            )
+                            for idx, opt in enumerate(next_options, start=1)
+                        ]
+                    )
+                else:
+                    existing_labels = {o.label.upper() for o in current_options}
+                    next_order = len(current_options) + 1
+                    extra_options = []
+                    for opt in next_options:
+                        if opt.label.upper() not in existing_labels:
+                            extra_options.append(
+                                QuestionOption(
+                                    question=current_q,
+                                    label=opt.label,
+                                    content=opt.content,
+                                    is_correct=(opt.label.upper() == current_q.correct_answer),
+                                    order_index=next_order,
+                                )
+                            )
+                            next_order += 1
+                    if extra_options:
+                        QuestionOption.objects.bulk_create(extra_options)
+
+            current_q.save()
+            next_q.delete()
+            resequence_session_questions(session)
+            recalculate_question_confidence(current_q)
+            sync_session_counts(session)
+
+        current_q.refresh_from_db()
+        return Response(ParsedQuestionSerializer(current_q).data)
+
+
+class ParsedQuestionReorderView(APIView):
+    """POST /api/imports/<id>/questions/reorder/ — Sắp xếp lại thứ tự câu hỏi."""
+
+    permission_classes = [IsAuthenticated, IsImportOwner]
+    parser_classes = [JSONParser]
+
+    def post(self, request, pk):
+        session = get_object_or_404(ImportSession, pk=pk)
+        self.check_object_permissions(request, session)
+        if session.status != ImportStatus.COMPLETED:
+            return Response(
+                {"detail": "Chỉ có thể chỉnh sửa khi phiên nhập đề đã phân tích xong."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = QuestionReorderSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        ordered_ids = serializer.validated_data["question_ids"]
+
+        existing_qs = list(session.questions.all())
+        existing_ids = {q.id for q in existing_qs}
+        if len(ordered_ids) != len(existing_ids) or set(ordered_ids) != existing_ids:
+            return Response(
+                {"detail": "Danh sách question_ids không khớp với các câu hỏi hiện có của phiên."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        q_map = {q.id: q for q in existing_qs}
+        to_update = []
+        for idx, qid in enumerate(ordered_ids, start=1):
+            q = q_map[qid]
+            if q.order_index != idx:
+                q.order_index = idx
+                to_update.append(q)
+
+        if to_update:
+            ParsedQuestion.objects.bulk_update(to_update, ["order_index"])
+
+        updated_qs = session.questions.prefetch_related("options").order_by("order_index")
+        return Response(ParsedQuestionSerializer(updated_qs, many=True).data)

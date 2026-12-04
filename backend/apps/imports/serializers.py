@@ -68,6 +68,7 @@ class ImportSessionListSerializer(serializers.ModelSerializer):
             "yellow_count",
             "red_count",
             "error_message",
+            "published_exam",
             "created_at",
             "updated_at",
         ]
@@ -111,3 +112,40 @@ class ImportSessionCreateSerializer(serializers.Serializer):
     )
     grade = serializers.ChoiceField(choices=Grade.choices, default=Grade.OTHER, required=False)
     year = serializers.IntegerField(min_value=1990, max_value=2100, required=False, allow_null=True)
+
+
+class QuestionOptionInputSerializer(serializers.Serializer):
+    """Serializer nhận dữ liệu phương án khi tạo hoặc sửa câu hỏi."""
+
+    label = serializers.CharField(max_length=5)
+    content = serializers.CharField(allow_blank=True, required=False, default="")
+
+    def validate_label(self, value: str) -> str:
+        cleaned = value.strip().upper()
+        if not cleaned or len(cleaned) > 5:
+            raise serializers.ValidationError("Nhãn phương án không hợp lệ.")
+        return cleaned
+
+
+class ParsedQuestionWriteSerializer(serializers.Serializer):
+    """Serializer tạo mới hoặc cập nhật câu hỏi trong màn hình xem lại."""
+
+    content = serializers.CharField(required=False, allow_blank=True)
+    explanation = serializers.CharField(required=False, allow_blank=True)
+    correct_answer = serializers.CharField(max_length=10, required=False, allow_blank=True)
+    is_skipped = serializers.BooleanField(required=False)
+    source_page = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    options = QuestionOptionInputSerializer(many=True, required=False)
+    after_question_id = serializers.IntegerField(required=False, allow_null=True)
+
+    def validate_correct_answer(self, value: str) -> str:
+        return value.strip().upper()
+
+
+class QuestionReorderSerializer(serializers.Serializer):
+    """Serializer sắp xếp lại thứ tự câu hỏi theo danh sách ID."""
+
+    question_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        allow_empty=False,
+    )
