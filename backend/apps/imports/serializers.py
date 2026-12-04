@@ -1,7 +1,8 @@
 from rest_framework import serializers
 
-from apps.documents.models import Grade, Subject
+from apps.documents.models import DocumentVisibility, Grade, Subject
 from apps.documents.services import StorageService
+from apps.exams.models import ExamDifficulty
 from apps.imports.models import ImportLog, ImportSession, ParsedQuestion, QuestionOption
 
 
@@ -149,3 +150,25 @@ class QuestionReorderSerializer(serializers.Serializer):
         child=serializers.IntegerField(min_value=1),
         allow_empty=False,
     )
+
+
+class PublishExamSerializer(serializers.Serializer):
+    """Serializer cấu hình đề thi khi xuất bản từ ImportSession."""
+
+    title = serializers.CharField(max_length=255)
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    subject = serializers.ChoiceField(choices=Subject.choices, default=Subject.OTHER)
+    grade = serializers.ChoiceField(choices=Grade.choices, default=Grade.OTHER)
+    year = serializers.IntegerField(min_value=1990, max_value=2100, required=False, allow_null=True)
+    difficulty = serializers.ChoiceField(
+        choices=ExamDifficulty.choices,
+        default=ExamDifficulty.MEDIUM,
+    )
+    duration_minutes = serializers.IntegerField(min_value=1, max_value=300, default=45)
+    visibility = serializers.ChoiceField(
+        choices=DocumentVisibility.choices,
+        default=DocumentVisibility.PRIVATE,
+    )
+    shuffle_questions = serializers.BooleanField(default=False)
+    shuffle_options = serializers.BooleanField(default=False)
+    show_answer_immediately = serializers.BooleanField(default=False)

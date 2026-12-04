@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 from apps.accounts.permissions import IsEmailVerified
 from apps.documents.models import Grade, Subject
 from apps.documents.services import StorageService
+from apps.exams.serializers import ExamDetailSerializer
 from apps.imports.models import (
     AnswerSource,
     ConfidenceLevel,
@@ -30,7 +31,13 @@ from apps.imports.serializers import (
     ImportSessionListSerializer,
     ParsedQuestionSerializer,
     ParsedQuestionWriteSerializer,
+    PublishExamSerializer,
     QuestionReorderSerializer,
+)
+from apps.imports.services.publish import (
+    PublishExamConfig,
+    PublishValidationError,
+    publish_import_session,
 )
 from apps.imports.services.review import (
     recalculate_question_confidence,
@@ -507,3 +514,43 @@ class ParsedQuestionReorderView(APIView):
 
         updated_qs = session.questions.prefetch_related("options").order_by("order_index")
         return Response(ParsedQuestionSerializer(updated_qs, many=True).data)
+
+
+class ImportSessionPublishView(APIView):
+    """POST /api/imports/<id>/publish/ — Xuất bản phiên nhập đề thành Exam chính thức."""
+
+    permission_classes = [IsAuthenticated, IsEmailVerified, IsImportOwner]
+    parser_classes = [JSONParser]
+
+    def post(self, request, pk):
+        session = get_object_or_404(ImportSession, pk=pk)
+        self.check_object_permissions(request, session)
+
+        serializer = PublishExamSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        config = PublishExamConfig(
+            title=data["title"],
+            description=data.get("description", ""),
+            subject=data["subject"],
+            grade=data["grade"],
+            year=data.get("year"),
+            difficulty=data["difficulty"],
+            duration_minutes=data["duration_minutes"],
+            visibility=data["visibility"],
+            shuffle_questions=data["shuffle_questions"],
+            shuffle_options=data["shuffle_options"],
+            show_answer_immediately=data["show_answer_immediately"],
+        )
+
+        try:
+            exam = publish_import_session(session=session, user=request.user, config=config)
+        except PublishValidationError as exc:
+            return Response(
+                {"detail": exc.message, "errors": exc.errors},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        output = ExamDetailSerializer(exam, context={"request": request})
+        return Response(output.data, status=status.HTTP_201_CREATED)

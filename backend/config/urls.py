@@ -10,4 +10,5 @@ urlpatterns = [
     path("api/users/", include(user_urlpatterns)),
     path("api/documents/", include("apps.documents.urls")),
     path("api/imports/", include("apps.imports.urls")),
+    path("api/exams/", include("apps.exams.urls")),
 ]
