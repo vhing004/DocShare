@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsEmailVerified
+from apps.exams.services.search import search_documents_queryset
 
 from .models import AccessType, Document, DocumentVersion, DocumentVisibility, FileAccess
 from .permissions import CanDownloadDocument, CanViewDocument, IsDocumentOwner
@@ -77,7 +78,7 @@ def _apply_document_filters(queryset, params):
 
     search = params.get("search", "").strip()
     if search:
-        queryset = queryset.filter(Q(title__icontains=search) | Q(description__icontains=search))
+        queryset = search_documents_queryset(queryset, search)
     return queryset
 
 

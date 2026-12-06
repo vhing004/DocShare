@@ -52,3 +52,31 @@ def test_my_exams_and_exam_detail_permissions():
     detail_res = client.get(f"/api/exams/{private_exam.id}/")
     assert detail_res.status_code == status.HTTP_200_OK
     assert detail_res.data["is_owner"] is True
+
+    # Owner đổi visibility private -> public và xóa mềm đề
+    patch_res = client.patch(
+        f"/api/exams/{private_exam.id}/",
+        {"visibility": "public", "title": "Đề Đã Công Khai"},
+        format="json",
+    )
+    assert patch_res.status_code == status.HTTP_200_OK
+    private_exam.refresh_from_db()
+    assert private_exam.visibility == DocumentVisibility.PUBLIC
+    assert private_exam.title == "Đề Đã Công Khai"
+
+    # Người khác không được PATCH/DELETE
+    client.force_authenticate(user=other)
+    assert (
+        client.patch(
+            f"/api/exams/{private_exam.id}/",
+            {"visibility": "private"},
+            format="json",
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+    assert client.delete(f"/api/exams/{private_exam.id}/").status_code == status.HTTP_403_FORBIDDEN
+
+    # Owner xóa mềm thành công
+    client.force_authenticate(user=owner)
+    assert client.delete(f"/api/exams/{private_exam.id}/").status_code == status.HTTP_204_NO_CONTENT
+    assert not Exam.objects.filter(id=private_exam.id).exists()
