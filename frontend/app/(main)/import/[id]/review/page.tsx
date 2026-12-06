@@ -361,10 +361,13 @@ export default function ImportReviewPage() {
           </button>
 
           {alreadyPublishedId ? (
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-100 px-4 py-2 text-sm font-semibold text-emerald-800">
+            <Link
+              href={`/exams/${alreadyPublishedId}`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+            >
               <CheckCircle2 className="h-4 w-4" />
-              Đã xuất bản đề
-            </span>
+              Mở trang đề thi &amp; Làm bài
+            </Link>
           ) : (
             <button
               type="button"

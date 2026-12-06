@@ -69,8 +69,8 @@ export const VISIBILITY_OPTIONS: Array<{
   },
 ]
 
-const SUBJECT_LABELS = Object.fromEntries(SUBJECT_OPTIONS.map((o) => [o.value, o.label]))
-const GRADE_LABELS = Object.fromEntries(GRADE_OPTIONS.map((o) => [o.value, o.label]))
+export const SUBJECT_LABELS = Object.fromEntries(SUBJECT_OPTIONS.map((o) => [o.value, o.label]))
+export const GRADE_LABELS = Object.fromEntries(GRADE_OPTIONS.map((o) => [o.value, o.label]))
 const VISIBILITY_LABELS = Object.fromEntries(VISIBILITY_OPTIONS.map((o) => [o.value, o.label]))
 
 export function getSubjectLabel(subject: string): string {
