@@ -64,10 +64,8 @@ describe('PublishExamModal', () => {
     const submitBtn = screen.getByRole('button', { name: 'Xuất bản đề thi' }) as HTMLButtonElement
     expect(submitBtn.disabled).toBe(false)
 
-    // Đổi hiển thị sang public -> nút Xuất bản bị disable
-    const selects = screen.getAllByRole('combobox')
-    const visibilitySelect = selects[selects.length - 1]
-    fireEvent.change(visibilitySelect, { target: { value: 'public' } })
+    // Đổi hiển thị sang Công khai -> nút Xuất bản bị disable
+    fireEvent.click(screen.getByRole('button', { name: /Công khai/i }))
 
     expect(submitBtn.disabled).toBe(true)
     expect(screen.getByText(/Còn 1 câu mức Đỏ — cần sửa hoặc bỏ qua/)).toBeTruthy()

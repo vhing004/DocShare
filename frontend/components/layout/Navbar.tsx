@@ -5,8 +5,11 @@ import { useRouter } from 'next/navigation'
 import {
   AlertCircle,
   BookOpen,
-  FilePlus2,
+  ChevronDown,
+  FileText,
   FolderOpen,
+  GraduationCap,
+  History,
   LogOut,
   Menu,
   Settings,
@@ -16,7 +19,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { resendVerificationEmail } from '@/lib/auth'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export function Navbar() {
   const { user, isLoading, logout } = useAuth()
@@ -24,8 +27,22 @@ export function Navbar() {
   const [resending, setResending] = useState(false)
   const [resendMsg, setResendMsg] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const accountMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
+        setAccountMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
 
   const handleLogout = async () => {
+    setAccountMenuOpen(false)
+    setMobileMenuOpen(false)
     await logout()
     router.push('/login')
   }
@@ -52,18 +69,18 @@ export function Navbar() {
               <span>DocShare</span>
             </Link>
             <Link
+              href="/exams"
+              className="hidden items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-blue-600 sm:inline-flex"
+            >
+              <GraduationCap className="h-4 w-4" />
+              <span>Thư viện đề</span>
+            </Link>
+            <Link
               href="/documents"
               className="hidden items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-blue-600 sm:inline-flex"
             >
               <FolderOpen className="h-4 w-4" />
               <span>Kho tài liệu</span>
-            </Link>
-            <Link
-              href="/import"
-              className="hidden items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-blue-600 sm:inline-flex"
-            >
-              <FilePlus2 className="h-4 w-4" />
-              <span>Nhập đề</span>
             </Link>
           </div>
 
@@ -79,36 +96,91 @@ export function Navbar() {
                   <Upload className="h-4 w-4" />
                   <span>Tải lên</span>
                 </Link>
-                <Link
-                  href="/documents/mine"
-                  className="hidden rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 md:inline-block"
-                >
-                  Tài liệu của tôi
-                </Link>
-                <Link
-                  href="/profile"
-                  className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100"
-                >
-                  <UserIcon className="h-4 w-4" />
-                  <span>{user.display_name || user.username}</span>
-                </Link>
-                <Link
-                  href="/settings"
-                  aria-label="Cài đặt tài khoản"
-                  className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
-                  title="Cài đặt tài khoản"
-                >
-                  <Settings className="h-4 w-4" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  aria-label="Đăng xuất"
-                  className="flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
-                >
-                  <LogOut className="h-4 w-4" />
-                  <span className="hidden sm:inline">Đăng xuất</span>
-                </button>
+
+                {/* Dropdown tài khoản */}
+                <div ref={accountMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setAccountMenuOpen((prev) => !prev)}
+                    aria-expanded={accountMenuOpen}
+                    aria-haspopup="menu"
+                    className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    <UserIcon className="h-4 w-4 text-blue-600" />
+                    <span className="max-w-[140px] truncate">
+                      {user.display_name || user.username}
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
+                  </button>
+
+                  {accountMenuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 top-full z-30 mt-2 w-56 overflow-hidden rounded-xl border border-gray-200 bg-white py-1.5 shadow-lg"
+                    >
+                      <Link
+                        href="/exams/mine"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      >
+                        <FileText className="h-4 w-4 text-blue-600" />
+                        <span>Đề thi của tôi</span>
+                      </Link>
+                      <Link
+                        href="/documents/mine"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      >
+                        <FolderOpen className="h-4 w-4 text-emerald-600" />
+                        <span>Tài liệu của tôi</span>
+                      </Link>
+                      <Link
+                        href="/attempts/history"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      >
+                        <History className="h-4 w-4 text-indigo-600" />
+                        <span>Lịch sử làm bài</span>
+                      </Link>
+
+                      <div className="my-1.5 border-t border-gray-100" />
+
+                      <Link
+                        href="/profile"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      >
+                        <UserIcon className="h-4 w-4 text-gray-500" />
+                        <span>Hồ sơ cá nhân</span>
+                      </Link>
+                      <Link
+                        href="/settings"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      >
+                        <Settings className="h-4 w-4 text-gray-500" />
+                        <span>Cài đặt tài khoản</span>
+                      </Link>
+
+                      <div className="my-1.5 border-t border-gray-100" />
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleLogout}
+                        className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        <span>Đăng xuất</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
               <>
@@ -131,7 +203,7 @@ export function Navbar() {
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
-              className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 md:hidden"
+              className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 sm:hidden"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -139,8 +211,16 @@ export function Navbar() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-gray-100 bg-white px-4 py-3 md:hidden">
+          <div className="border-t border-gray-100 bg-white px-4 py-3 sm:hidden">
             <div className="flex flex-col gap-1.5 text-sm font-medium text-gray-700">
+              <Link
+                href="/exams"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-gray-50"
+              >
+                <GraduationCap className="h-4 w-4" />
+                <span>Thư viện đề</span>
+              </Link>
               <Link
                 href="/documents"
                 onClick={() => setMobileMenuOpen(false)}
@@ -149,22 +229,31 @@ export function Navbar() {
                 <FolderOpen className="h-4 w-4" />
                 <span>Kho tài liệu</span>
               </Link>
-              <Link
-                href="/import"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-gray-50"
-              >
-                <FilePlus2 className="h-4 w-4" />
-                <span>Nhập đề</span>
-              </Link>
               {user && (
                 <>
                   <Link
+                    href="/exams/mine"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-gray-50"
+                  >
+                    <FileText className="h-4 w-4" />
+                    <span>Đề thi của tôi</span>
+                  </Link>
+                  <Link
                     href="/documents/mine"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="rounded-lg px-3 py-2 hover:bg-gray-50"
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-gray-50"
                   >
-                    Tài liệu của tôi
+                    <FolderOpen className="h-4 w-4" />
+                    <span>Tài liệu của tôi</span>
+                  </Link>
+                  <Link
+                    href="/attempts/history"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-gray-50"
+                  >
+                    <History className="h-4 w-4" />
+                    <span>Lịch sử làm bài</span>
                   </Link>
                   <Link
                     href="/documents/upload"

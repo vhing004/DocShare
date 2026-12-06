@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
-import { AlertTriangle, CheckCircle2, Loader2, X } from 'lucide-react'
-import { GRADE_OPTIONS, SUBJECT_OPTIONS, VISIBILITY_OPTIONS } from '@/lib/documents'
+import { useEffect, useState } from 'react'
+import { AlertTriangle, CheckCircle2, Globe, Link2, Loader2, Lock, X } from 'lucide-react'
+import { GRADE_OPTIONS, SUBJECT_OPTIONS } from '@/lib/documents'
 import { extractImportError, publishImportSession } from '@/lib/imports'
 import type {
   DocumentGrade,
@@ -29,6 +29,9 @@ export function PublishExamModal({
   questions,
   onPublished,
 }: PublishExamModalProps) {
+  const activeQuestions = questions.filter((q) => !q.is_skipped)
+  const redCount = activeQuestions.filter((q) => q.confidence_level === 'low').length
+
   const [title, setTitle] = useState(session.title)
   const [description, setDescription] = useState('')
   const [subject, setSubject] = useState<DocumentSubject>(session.subject || 'other')
@@ -36,7 +39,9 @@ export function PublishExamModal({
   const [year, setYear] = useState<string>(session.year ? String(session.year) : '')
   const [difficulty, setDifficulty] = useState<ExamDifficulty>('medium')
   const [durationMinutes, setDurationMinutes] = useState<number>(45)
-  const [visibility, setVisibility] = useState<DocumentVisibility>('private')
+  const [visibility, setVisibility] = useState<DocumentVisibility>(
+    redCount === 0 ? 'public' : 'private'
+  )
   const [shuffleQuestions, setShuffleQuestions] = useState(false)
   const [shuffleOptions, setShuffleOptions] = useState(false)
   const [showAnswerImmediately, setShowAnswerImmediately] = useState(false)
@@ -44,10 +49,13 @@ export function PublishExamModal({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
-  if (!isOpen) return null
+  useEffect(() => {
+    if (isOpen) {
+      setVisibility(redCount === 0 ? 'public' : 'private')
+    }
+  }, [isOpen, redCount])
 
-  const activeQuestions = questions.filter((q) => !q.is_skipped)
-  const redCount = activeQuestions.filter((q) => q.confidence_level === 'low').length
+  if (!isOpen) return null
   const missingAnswerCount = activeQuestions.filter((q) => {
     const validLabels = new Set(
       q.options.filter((o) => o.content.trim().length > 0).map((o) => o.label.toUpperCase())
@@ -243,9 +251,9 @@ export function PublishExamModal({
               </select>
             </div>
 
-            <div>
+            <div className="col-span-2">
               <label className="mb-1 block text-xs font-medium text-gray-700">
-                Thời gian (phút)
+                Thời gian làm bài (phút)
               </label>
               <input
                 type="number"
@@ -256,20 +264,58 @@ export function PublishExamModal({
                 className="w-full rounded-lg border border-gray-200 px-2.5 py-2 text-sm focus:border-blue-500 focus:outline-none"
               />
             </div>
+          </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700">Hiển thị</label>
-              <select
-                value={visibility}
-                onChange={(e) => setVisibility(e.target.value as DocumentVisibility)}
-                className="w-full rounded-lg border border-gray-200 px-2.5 py-2 text-sm focus:border-blue-500 focus:outline-none"
-              >
-                {VISIBILITY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+          {/* Chế độ hiển thị trực quan */}
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-gray-700">
+              Chế độ hiển thị đề thi
+            </label>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {[
+                {
+                  value: 'public' as DocumentVisibility,
+                  label: 'Công khai',
+                  desc: 'Hiện trong Thư viện đề',
+                  icon: Globe,
+                },
+                {
+                  value: 'link_only' as DocumentVisibility,
+                  label: 'Qua liên kết',
+                  desc: 'Ai có link mới làm được',
+                  icon: Link2,
+                },
+                {
+                  value: 'private' as DocumentVisibility,
+                  label: 'Riêng tư',
+                  desc: 'Chỉ mình bạn xem & làm',
+                  icon: Lock,
+                },
+              ].map((opt) => {
+                const Icon = opt.icon
+                const active = visibility === opt.value
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setVisibility(opt.value)}
+                    aria-pressed={active}
+                    className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
+                      active
+                        ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
+                        : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Icon
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${active ? 'text-blue-600' : 'text-gray-400'}`}
+                    />
+                    <div>
+                      <div className="text-xs font-semibold">{opt.label}</div>
+                      <div className="text-[11px] text-gray-500">{opt.desc}</div>
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </div>
 
