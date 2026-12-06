@@ -106,14 +106,23 @@ apiClient.interceptors.response.use(
 // ==============================================================================
 
 /**
+ * Trả về base URL backend dùng trong Server Components (không có trailing /api).
+ * Ưu tiên API_INTERNAL_URL (tên service Docker) trước NEXT_PUBLIC_API_URL.
+ */
+export function getServerApiBaseUrl(): string {
+  const raw =
+    process.env.API_INTERNAL_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    'http://localhost:8000'
+  return raw.replace(/\/api\/?$/, '').replace(/\/+$/, '')
+}
+
+/**
  * Gọi health check từ server-side.
  * Dùng API_INTERNAL_URL (tên service Docker) thay vì NEXT_PUBLIC_API_URL.
  */
 export async function checkApiHealth(): Promise<HealthStatus> {
-  const baseUrl =
-    process.env.API_INTERNAL_URL ||
-    process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/?$/, '') ||
-    'http://localhost:8000'
+  const baseUrl = getServerApiBaseUrl()
 
   const response = await fetch(`${baseUrl}/api/health/`, {
     cache: 'no-store',

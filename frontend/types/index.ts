@@ -146,32 +146,8 @@ export interface Exam {
 }
 
 // ==============================================================================
-// LÀM BÀI
+// LÀM BÀI (xem định nghĩa đầy đủ ở mục LÀM BÀI & CHẤM ĐIỂM bên dưới)
 // ==============================================================================
-export type AttemptMode = 'practice' | 'test' | 'review_wrong'
-export type AttemptStatus = 'in_progress' | 'submitted' | 'timed_out'
-
-export interface Attempt {
-  id: number
-  exam_id: number
-  exam_version: number
-  mode: AttemptMode
-  status: AttemptStatus
-  started_at: string
-  submitted_at: string | null
-  time_spent_seconds: number | null
-  score: number | null
-  total_questions: number
-  correct_count: number | null
-}
-
-export interface AttemptAnswer {
-  question_id: number
-  selected_options: number[]
-  fill_answer: string | null
-  is_marked_review: boolean
-  answered_at: string | null
-}
 
 // ==============================================================================
 // NHẬP ĐỀ
@@ -371,4 +347,148 @@ export interface UploadProgress {
   loaded: number
   total: number
   percent: number
+}
+
+// ==============================================================================
+// LÀM BÀI & CHẤM ĐIỂM
+// ==============================================================================
+export type AttemptMode = 'practice' | 'exam'
+export type AttemptStatus = 'in_progress' | 'submitted' | 'expired'
+
+export interface AttemptOption {
+  id: number
+  label: string
+  content: string
+  order_index: number
+  original_order_index?: number
+}
+
+export interface AttemptQuestion {
+  id: number
+  display_index: number
+  order_index: number
+  content: string
+  question_type: string
+  options: AttemptOption[]
+  selected_answer: string
+  selected_payload?: Record<string, unknown>
+  is_flagged: boolean
+  is_correct: boolean | null
+  correct_answer: string | null
+  explanation: string | null
+}
+
+export interface AttemptExamSummary {
+  id: string
+  title: string
+  subject: DocumentSubject
+  grade: DocumentGrade
+  duration_minutes: number
+  shuffle_questions?: boolean
+  shuffle_options?: boolean
+  show_answer_immediately?: boolean
+  attempt_count?: number
+  average_score?: number | null
+}
+
+export interface AttemptSummary {
+  id: string
+  exam_id: string
+  exam_title: string
+  exam_subject: DocumentSubject
+  exam_grade: DocumentGrade
+  duration_minutes: number
+  mode: AttemptMode
+  status: AttemptStatus
+  score: number | null
+  correct_count: number
+  wrong_count: number
+  unanswered_count: number
+  total_questions: number
+  time_spent_seconds: number
+  is_anomaly_fast: boolean
+  started_at: string
+  expires_at: string | null
+  submitted_at: string | null
+}
+
+export interface AttemptDetail {
+  id: string
+  exam: AttemptExamSummary
+  mode: AttemptMode
+  status: AttemptStatus
+  total_questions: number
+  started_at: string
+  expires_at: string | null
+  submitted_at: string | null
+  last_synced_at: string | null
+  resumed?: boolean
+  questions: AttemptQuestion[]
+}
+
+export interface AttemptAnswerSyncItem {
+  question_id: number
+  selected_answer: string
+  selected_payload?: Record<string, unknown>
+  is_flagged: boolean
+}
+
+export interface CheckQuestionResult {
+  question_id: number
+  selected_answer: string
+  is_correct: boolean
+  earned_points: number
+  correct_answer: string
+  explanation: string
+}
+
+export interface AttemptResultQuestion extends AttemptQuestion {
+  earned_points: number
+  is_correct: boolean
+  correct_answer: string
+  explanation: string
+}
+
+export interface AttemptResult {
+  id: string
+  exam: AttemptExamSummary
+  mode: AttemptMode
+  status: AttemptStatus
+  score: number
+  correct_count: number
+  wrong_count: number
+  unanswered_count: number
+  total_questions: number
+  time_spent_seconds: number
+  is_anomaly_fast: boolean
+  started_at: string
+  expires_at: string | null
+  submitted_at: string | null
+  questions: AttemptResultQuestion[]
+}
+
+// ==============================================================================
+// THƯ VIỆN ĐỀ & TÌM KIẾM (BƯỚC 7)
+// ==============================================================================
+export type ExamSortOption = 'newest' | 'popular' | 'top_rated' | 'relevance'
+
+export interface ExamLibraryParams {
+  q?: string
+  subject?: DocumentSubject | ''
+  grade?: DocumentGrade | ''
+  difficulty?: ExamDifficulty | ''
+  year?: number | ''
+  has_explanation?: boolean
+  in_questions?: boolean
+  sort?: ExamSortOption
+  page?: number
+  page_size?: number
+}
+
+export interface ExamSuggestion {
+  id: string
+  title: string
+  subject: DocumentSubject
+  grade: DocumentGrade
+  question_count: number
 }
