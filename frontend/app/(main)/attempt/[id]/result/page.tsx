@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { formatDurationSeconds, getAttemptResult } from '@/lib/attempts'
+import { ReportButton } from '@/components/moderation/ReportModal'
 import type { AttemptResult } from '@/types'
 
 type ResultFilter = 'all' | 'wrong' | 'correct' | 'unanswered'
@@ -202,15 +203,23 @@ export default function AttemptResultPage() {
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  disabled
-                  title="Tính năng AI giải thích sẽ ra mắt ở Giai đoạn 2"
-                  className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-medium text-purple-700 opacity-70"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Hỏi AI giải thích (GĐ2)
-                </button>
+                <div className="flex items-center gap-2">
+                  <ReportButton
+                    targetType="question"
+                    targetId={String(q.id)}
+                    targetLabel={`Câu ${q.display_index}`}
+                    compact
+                  />
+                  <button
+                    type="button"
+                    disabled
+                    title="Tính năng AI giải thích sẽ ra mắt ở Giai đoạn 2"
+                    className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-medium text-purple-700 opacity-70"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Hỏi AI giải thích (GĐ2)
+                  </button>
+                </div>
               </div>
 
               <div className="mb-4 whitespace-pre-wrap text-sm leading-relaxed text-gray-900">

@@ -25,6 +25,7 @@ import {
   getVisibilityLabel,
   listDocumentVersions,
 } from '@/lib/documents'
+import { ReportButton } from '@/components/moderation/ReportModal'
 import { formatDateTime, formatFileSize } from '@/lib/utils'
 import type { DocumentDetail, DocumentVersion } from '@/types'
 
@@ -168,6 +169,13 @@ export default function DocumentDetailPage() {
                   <Edit className="h-4 w-4" />
                   <span>Chỉnh sửa</span>
                 </Link>
+              )}
+              {!doc.is_owner && (
+                <ReportButton
+                  targetType="document"
+                  targetId={String(doc.id)}
+                  targetLabel={doc.title}
+                />
               )}
               <button
                 type="button"

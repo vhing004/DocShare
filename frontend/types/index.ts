@@ -492,3 +492,64 @@ export interface ExamSuggestion {
   grade: DocumentGrade
   question_count: number
 }
+
+// ==============================================================================
+// KIỂM DUYỆT & BÁO CÁO VI PHẠM (BƯỚC 8)
+// ==============================================================================
+export type ReportTargetType = 'document' | 'exam' | 'question' | 'user'
+
+export type ReportReason =
+  | 'spam'
+  | 'inappropriate'
+  | 'copyright'
+  | 'misleading'
+  | 'harassment'
+  | 'other'
+
+export type ReportStatus = 'pending' | 'reviewing' | 'resolved' | 'dismissed'
+
+export type WarningSeverity = 'warning' | 'restrict_publish' | 'temp_ban' | 'permanent_ban'
+
+export interface ModerationReport {
+  id: number
+  target_type: ReportTargetType
+  target_type_display: string
+  target_id: string
+  target_summary: string
+  reason: ReportReason
+  reason_display: string
+  description: string
+  status: ReportStatus
+  status_display: string
+  priority: number
+  auto_hidden_triggered: boolean
+  previous_visibility: string
+  reporter_email: string
+  resolved_by_email: string | null
+  resolved_at: string | null
+  resolution_note: string
+  created_at: string
+}
+
+export interface ModerationStats {
+  pending_reports: number
+  resolved_reports_7d: number
+  auto_hidden_reports: number
+  active_warnings: number
+  total_users: number
+  public_documents: number
+  public_exams: number
+  total_attempts: number
+}
+
+export interface AdminLogItem {
+  id: number
+  actor_email: string
+  action: string
+  target_type: string
+  target_id: string
+  target_repr: string
+  details: Record<string, unknown>
+  ip_address: string | null
+  created_at: string
+}
