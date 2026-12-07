@@ -35,10 +35,10 @@ export function AttemptTimer({ expiresAt, onExpire }: AttemptTimerProps) {
 
   return (
     <div
-      className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-bold tabular-nums ${
+      className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 font-mono text-sm font-bold tabular-nums ${
         isLowTime
-          ? 'border-red-300 bg-red-50 text-red-700 animate-pulse'
-          : 'border-gray-200 bg-gray-50 text-gray-800'
+          ? 'animate-pulse border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300'
+          : 'border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
       }`}
       aria-label="Thời gian còn lại"
     >

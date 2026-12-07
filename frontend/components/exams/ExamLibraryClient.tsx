@@ -107,22 +107,24 @@ export function ExamLibraryClient({ initialData, initialParams }: ExamLibraryCli
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Thư viện đề thi trắc nghiệm</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+            Thư viện đề thi trắc nghiệm
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Tìm kiếm thông minh theo tên đề, từ viết tắt hoặc dán trực tiếp nội dung câu hỏi.
           </p>
         </div>
 
         <Link
           href="/import"
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
         >
           <FilePlus2 className="h-4 w-4" />
           <span>Nhập đề mới</span>
         </Link>
       </div>
 
-      <div className="space-y-3 rounded-2xl border border-gray-200 bg-gray-50/70 p-4">
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-subtle p-4 dark:border-slate-800">
         <ExamSearchBar
           value={params.q || ''}
           inQuestions={params.in_questions !== false}
@@ -148,28 +150,31 @@ export function ExamLibraryClient({ initialData, initialParams }: ExamLibraryCli
         />
       </div>
 
-      <div className="flex items-center justify-between text-sm text-gray-500">
+      <div className="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
         <span>
-          Tìm thấy <strong className="text-gray-900">{totalCount}</strong> đề thi
+          Tìm thấy <strong className="font-mono text-slate-900 dark:text-slate-100">{totalCount}</strong>{' '}
+          đề thi
           {params.q ? ` cho "${params.q}"` : ''}
         </span>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="flex min-h-[260px] items-center justify-center rounded-2xl border border-gray-200 bg-white">
-          <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
+        <div className="flex min-h-[260px] items-center justify-center rounded-2xl border border-slate-200 bg-surface dark:border-slate-800">
+          <Loader2 className="h-7 w-7 animate-spin text-blue-600 dark:text-blue-400" />
         </div>
       ) : exams.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
-          <BookOpen className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-          <p className="font-semibold text-gray-700">Không tìm thấy đề thi phù hợp</p>
-          <p className="mt-1 text-sm text-gray-500">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-surface px-6 py-14 text-center dark:border-slate-700">
+          <BookOpen className="mx-auto mb-3 h-10 w-10 text-slate-300 dark:text-slate-600" />
+          <p className="font-semibold text-slate-700 dark:text-slate-200">
+            Không tìm thấy đề thi phù hợp
+          </p>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Thử đổi từ khóa ngắn hơn, bỏ bớt bộ lọc hoặc nhập đề mới từ PDF/DOCX.
           </p>
         </div>
@@ -187,17 +192,19 @@ export function ExamLibraryClient({ initialData, initialParams }: ExamLibraryCli
             type="button"
             disabled={!hasPrev || loading}
             onClick={() => updateParams({ page: Math.max(1, currentPage - 1) }, false)}
-            className="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-surface px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <ChevronLeft className="h-4 w-4" />
             Trang trước
           </button>
-          <span className="text-sm font-medium text-gray-600">Trang {currentPage}</span>
+          <span className="font-mono text-sm font-medium text-slate-600 dark:text-slate-300">
+            Trang {currentPage}
+          </span>
           <button
             type="button"
             disabled={!hasNext || loading}
             onClick={() => updateParams({ page: currentPage + 1 }, false)}
-            className="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-surface px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             Trang sau
             <ChevronRight className="h-4 w-4" />

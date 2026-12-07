@@ -47,18 +47,23 @@ export default function LoginPage() {
 
   return (
     <div>
-      <h1 className="mb-2 text-2xl font-bold text-gray-900">Đăng nhập</h1>
-      <p className="mb-6 text-sm text-gray-500">Chào mừng bạn quay lại DocShare.</p>
+      <h1 className="mb-2 text-2xl font-bold text-slate-900 dark:text-slate-100">Đăng nhập</h1>
+      <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
+        Chào mừng bạn quay lại DocShare.
+      </p>
 
       {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="email" className="mb-1 block text-sm font-medium text-gray-700">
+          <label
+            htmlFor="email"
+            className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200"
+          >
             Email
           </label>
           <input
@@ -74,10 +79,16 @@ export default function LoginPage() {
 
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+            <label
+              htmlFor="password"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-200"
+            >
               Mật khẩu
             </label>
-            <Link href="/forgot-password" className="text-xs text-blue-600 hover:underline">
+            <Link
+              href="/forgot-password"
+              className="text-xs text-blue-700 hover:underline dark:text-blue-400"
+            >
               Quên mật khẩu?
             </Link>
           </div>

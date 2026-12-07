@@ -5,40 +5,56 @@
 @layer base {
   :root {
     --radius: 0.5rem;
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --bg-canvas: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f1f5f9;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --border-subtle: #e2e8f0;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --bg-canvas: #0b1120;
+    --bg-surface: #131c31;
+    --bg-subtle: #1e293b;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --border-subtle: #1e293b;
   }
 
   * {
-    @apply border-gray-200 dark:border-gray-800;
+    border-color: var(--border-subtle);
   }
 
-  body {
-    @apply bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-50;
-    font-family: 'Inter', system-ui, sans-serif;
-    /* Hỗ trợ tiếng Việt tốt hơn */
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  /* Scroll mượt */
   html {
     scroll-behavior: smooth;
   }
 
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+
+  /* Chuẩn hóa input/select/textarea ở Dark Mode */
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    @apply bg-white text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500;
+  }
+
   /* Focus ring rõ ràng cho accessibility */
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-primary-600;
+    @apply outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-400;
   }
 }
 
 @layer utilities {
-  /* Truncate nhiều dòng */
   .line-clamp-2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;
