@@ -530,6 +530,16 @@ class ImportSessionPublishView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
+        if data.get("visibility", "private") != "private":
+            from rest_framework.exceptions import PermissionDenied
+
+            from apps.moderation.services import has_active_publish_restriction
+
+            if has_active_publish_restriction(request.user):
+                raise PermissionDenied(
+                    "Tài khoản của bạn đang bị hạn chế xuất bản đề thi công khai."
+                )
+
         config = PublishExamConfig(
             title=data["title"],
             description=data.get("description", ""),

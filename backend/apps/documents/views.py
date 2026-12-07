@@ -4,6 +4,7 @@ from django.db import transaction
 from django.db.models import F, Max, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -11,6 +12,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsEmailVerified
 from apps.exams.services.search import search_documents_queryset
+from apps.moderation.services import has_active_publish_restriction
 
 from .models import AccessType, Document, DocumentVersion, DocumentVisibility, FileAccess
 from .permissions import CanDownloadDocument, CanViewDocument, IsDocumentOwner
@@ -107,6 +109,12 @@ class DocumentListCreateView(generics.ListCreateAPIView):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
+        visibility = serializer.validated_data.get("visibility", DocumentVisibility.PRIVATE)
+        if visibility != DocumentVisibility.PRIVATE and has_active_publish_restriction(
+            request.user
+        ):
+            raise PermissionDenied("Tài khoản của bạn đang bị hạn chế đăng tài liệu công khai.")
 
         uploaded_file = serializer.validated_data["file"]
         sha256_hash = StorageService.calculate_sha256(uploaded_file)

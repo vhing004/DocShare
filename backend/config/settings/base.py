@@ -49,6 +49,7 @@ LOCAL_APPS = [
     "apps.imports",
     "apps.exams",
     "apps.attempts",
+    "apps.moderation",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -167,6 +168,7 @@ REST_FRAMEWORK = {
         "register": "3/min",
         "upload": "10/hour",
         "ai_request": "10/min",
+        "report": "10/hour",
     },
 }
 
