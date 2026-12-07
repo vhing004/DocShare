@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Suspense, useEffect, useState } from 'react'
-import { verifyEmail } from '@/lib/auth'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { hasSessionFlag, verifyEmail } from '@/lib/auth'
 import { useAuth } from '@/components/auth/AuthProvider'
 
 function VerifyEmailContent() {
@@ -14,6 +14,7 @@ function VerifyEmailContent() {
 
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading')
   const [message, setMessage] = useState('Đang xác thực email của bạn...')
+  const verifiedKeyRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (!uid || !token) {
@@ -22,13 +23,19 @@ function VerifyEmailContent() {
       return
     }
 
+    const requestKey = `${uid}:${token}`
+    if (verifiedKeyRef.current === requestKey) {
+      return
+    }
+    verifiedKeyRef.current = requestKey
+
     const run = async () => {
       try {
         const res = await verifyEmail(uid, token)
         setStatus('success')
         setMessage(res.message)
-        if (user) {
-          await refreshUser()
+        if (hasSessionFlag()) {
+          await refreshUser().catch(() => undefined)
         }
       } catch {
         setStatus('error')
@@ -36,7 +43,7 @@ function VerifyEmailContent() {
       }
     }
     run()
-  }, [uid, token, user, refreshUser])
+  }, [uid, token, refreshUser])
 
   return (
     <div className="text-center">
