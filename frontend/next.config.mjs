@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    optimizePackageImports: ['lucide-react'],
+  },
+
   // Proxy API calls sang Django trong dev — tránh CORS
   async rewrites() {
     return [
