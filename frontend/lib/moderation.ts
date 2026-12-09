@@ -1,12 +1,14 @@
 import apiClient from './api'
 import type {
   AdminLogItem,
+  AdminUserItem,
   ModerationReport,
   ModerationStats,
   PaginatedResponse,
   ReportReason,
   ReportStatus,
   ReportTargetType,
+  UserRole,
   WarningSeverity,
 } from '@/types'
 
@@ -103,5 +105,41 @@ export async function listAdminLogs(params?: {
   const res = await apiClient.get<PaginatedResponse<AdminLogItem>>('/moderation/logs/', {
     params,
   })
+  return res.data
+}
+
+export const USER_ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
+  { value: 'guest', label: 'Khách' },
+  { value: 'member', label: 'Thành viên' },
+  { value: 'contributor', label: 'Người đóng góp' },
+  { value: 'moderator', label: 'Kiểm duyệt viên' },
+  { value: 'admin', label: 'Quản trị viên (Admin)' },
+]
+
+export async function listAdminUsers(params?: {
+  q?: string
+  role?: UserRole | ''
+  is_active?: 'true' | 'false' | ''
+  page?: number
+}): Promise<PaginatedResponse<AdminUserItem>> {
+  const res = await apiClient.get<PaginatedResponse<AdminUserItem>>('/moderation/users/', {
+    params,
+  })
+  return res.data
+}
+
+export async function updateAdminUserRole(
+  userId: number,
+  role: UserRole
+): Promise<AdminUserItem> {
+  const res = await apiClient.patch<AdminUserItem>(`/moderation/users/${userId}/role/`, { role })
+  return res.data
+}
+
+export async function updateAdminUserStatus(
+  userId: number,
+  payload: { is_active: boolean; reason?: string }
+): Promise<AdminUserItem> {
+  const res = await apiClient.patch<AdminUserItem>(`/moderation/users/${userId}/status/`, payload)
   return res.data
 }

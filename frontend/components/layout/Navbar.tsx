@@ -151,7 +151,18 @@ export function Navbar() {
                         <History className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
                         <span>Lịch sử làm bài</span>
                       </Link>
-                      {(user.role === 'moderator' || user.role === 'admin') && (
+                      {user.role === 'admin' && (
+                        <Link
+                          href="/admin"
+                          role="menuitem"
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                        >
+                          <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                          <span>Admin Portal</span>
+                        </Link>
+                      )}
+                      {user.role === 'moderator' && (
                         <Link
                           href="/moderation"
                           role="menuitem"
@@ -159,7 +170,7 @@ export function Navbar() {
                           className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
                         >
                           <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                          <span>Kiểm duyệt & Quản trị</span>
+                          <span>Kiểm duyệt</span>
                         </Link>
                       )}
 

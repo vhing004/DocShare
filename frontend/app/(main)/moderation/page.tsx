@@ -37,6 +37,7 @@ type ActiveTab = 'queue' | 'logs'
 export default function ModerationPage() {
   const { user, isLoading: authLoading } = useAuth()
   const isModerator = user?.role === 'moderator' || user?.role === 'admin'
+  const isAdmin = user?.role === 'admin'
 
   const [tab, setTab] = useState<ActiveTab>('queue')
   const [stats, setStats] = useState<ModerationStats | null>(null)
@@ -67,7 +68,7 @@ export default function ModerationPage() {
           status: statusFilter,
           target_type: targetFilter,
         }),
-        listAdminLogs(),
+        isAdmin ? listAdminLogs() : Promise.resolve({ count: 0, next: null, previous: null, results: [] }),
       ])
       setStats(statsData)
       setReports(reportsData.results)
@@ -77,7 +78,7 @@ export default function ModerationPage() {
     } finally {
       setLoading(false)
     }
-  }, [isModerator, statusFilter, targetFilter])
+  }, [isModerator, isAdmin, statusFilter, targetFilter])
 
   useEffect(() => {
     if (!authLoading && isModerator) {
@@ -239,18 +240,20 @@ export default function ModerationPage() {
           <AlertTriangle className="h-4 w-4" />
           <span>Hàng đợi báo cáo ({reports.length})</span>
         </button>
-        <button
-          type="button"
-          onClick={() => setTab('logs')}
-          className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
-            tab === 'logs'
-              ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
-          }`}
-        >
-          <ClipboardList className="h-4 w-4" />
-          <span>Nhật ký quản trị ({logs.length})</span>
-        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => setTab('logs')}
+            className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
+              tab === 'logs'
+                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-400'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
+            }`}
+          >
+            <ClipboardList className="h-4 w-4" />
+            <span>Nhật ký quản trị ({logs.length})</span>
+          </button>
+        )}
       </div>
 
       {tab === 'queue' ? (

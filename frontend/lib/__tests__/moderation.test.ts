@@ -3,14 +3,18 @@ import apiClient from '@/lib/api'
 import {
   createReport,
   getModerationStats,
+  listAdminUsers,
   listModerationReports,
   processModerationReport,
+  updateAdminUserRole,
+  updateAdminUserStatus,
 } from '@/lib/moderation'
 
 vi.mock('@/lib/api', () => ({
   default: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
   },
 }))
 
@@ -81,5 +85,26 @@ describe('lib/moderation', () => {
     const stats = await getModerationStats()
     expect(mockedGet).toHaveBeenCalledWith('/moderation/stats/')
     expect(stats.pending_reports).toBe(2)
+  })
+
+  it('listAdminUsers, updateAdminUserRole, updateAdminUserStatus gọi đúng endpoint', async () => {
+    const mockedGet = vi.mocked(apiClient.get)
+    const mockedPatch = vi.mocked(apiClient.patch)
+    mockedGet.mockResolvedValueOnce({ data: { count: 0, next: null, previous: null, results: [] } })
+    mockedPatch.mockResolvedValue({ data: { id: 5, role: 'moderator', is_active: false } })
+
+    await listAdminUsers({ q: 'vinh', role: 'member' })
+    expect(mockedGet).toHaveBeenCalledWith('/moderation/users/', {
+      params: { q: 'vinh', role: 'member' },
+    })
+
+    await updateAdminUserRole(5, 'moderator')
+    expect(mockedPatch).toHaveBeenCalledWith('/moderation/users/5/role/', { role: 'moderator' })
+
+    await updateAdminUserStatus(5, { is_active: false, reason: 'Vi phạm' })
+    expect(mockedPatch).toHaveBeenCalledWith('/moderation/users/5/status/', {
+      is_active: false,
+      reason: 'Vi phạm',
+    })
   })
 })

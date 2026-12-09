@@ -556,3 +556,15 @@ export interface AdminLogItem {
   ip_address: string | null
   created_at: string
 }
+
+export interface AdminUserItem {
+  id: number
+  email: string
+  username: string
+  display_name: string
+  role: UserRole
+  is_email_verified: boolean
+  is_active: boolean
+  date_joined: string
+  last_login: string | null
+}

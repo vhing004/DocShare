@@ -2,14 +2,27 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AxiosError } from 'axios'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton'
+import type { UserRole } from '@/types'
+
+function getPostLoginRedirectPath(role: UserRole): string {
+  if (role === 'admin') return '/admin'
+  if (role === 'moderator') return '/moderation'
+  return '/profile'
+}
 
 export default function LoginPage() {
-  const { login, loginWithGoogle } = useAuth()
+  const { user, isLoading, login, loginWithGoogle } = useAuth()
   const router = useRouter()
+
+  useEffect(() => {
+    if (!isLoading && user) {
+      router.replace(getPostLoginRedirectPath(user.role))
+    }
+  }, [isLoading, user, router])
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -21,8 +34,8 @@ export default function LoginPage() {
     setError('')
     setSubmitting(true)
     try {
-      await login({ email, password })
-      router.push('/profile')
+      const loggedInUser = await login({ email, password })
+      router.push(getPostLoginRedirectPath(loggedInUser.role))
     } catch (err) {
       const axiosErr = err as AxiosError<{ detail?: string; non_field_errors?: string[] }>
       const msg =
@@ -38,8 +51,8 @@ export default function LoginPage() {
   const handleGoogleSuccess = async (credential: string) => {
     setError('')
     try {
-      await loginWithGoogle(credential)
-      router.push('/profile')
+      const loggedInUser = await loginWithGoogle(credential)
+      router.push(getPostLoginRedirectPath(loggedInUser.role))
     } catch {
       setError('Đăng nhập Google thất bại.')
     }
