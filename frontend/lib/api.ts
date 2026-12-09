@@ -1,6 +1,8 @@
 import axios, { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 import type { HealthStatus } from '@/types'
 
+export const SESSION_FLAG_KEY = 'docshare_has_session'
+
 // ==============================================================================
 // ACCESS TOKEN (lưu trong memory — không localStorage, chống XSS)
 // ==============================================================================
@@ -11,6 +13,39 @@ export const setAccessToken = (token: string | null) => {
 }
 
 export const getAccessToken = () => accessToken
+
+// ==============================================================================
+// SESSION EXPIRED EVENT (kênh một chiều từ API client -> AuthProvider)
+// ==============================================================================
+type SessionExpiredListener = () => void
+const sessionExpiredListeners = new Set<SessionExpiredListener>()
+
+export function onSessionExpired(listener: SessionExpiredListener): () => void {
+  sessionExpiredListeners.add(listener)
+  return () => {
+    sessionExpiredListeners.delete(listener)
+  }
+}
+
+export function clearSessionStorageFlag(): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.removeItem(SESSION_FLAG_KEY)
+  } catch {
+    // Bỏ qua khi storage bị chặn
+  }
+}
+
+function notifySessionExpired(): void {
+  clearSessionStorageFlag()
+  sessionExpiredListeners.forEach((listener) => {
+    try {
+      listener()
+    } catch {
+      // Tránh lỗi một listener làm gián đoạn luồng reject
+    }
+  })
+}
 
 // ==============================================================================
 // AXIOS INSTANCE
@@ -91,6 +126,7 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null)
         setAccessToken(null)
+        notifySessionExpired()
         return Promise.reject(refreshError)
       } finally {
         isRefreshing = false

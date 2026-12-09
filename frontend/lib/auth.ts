@@ -1,7 +1,9 @@
-import apiClient, { setAccessToken } from '@/lib/api'
+import apiClient, {
+  clearSessionStorageFlag,
+  SESSION_FLAG_KEY,
+  setAccessToken,
+} from '@/lib/api'
 import type { LoginHistoryItem, PrivacySettings, PublicUser, User } from '@/types'
-
-const SESSION_FLAG_KEY = 'docshare_has_session'
 
 export function hasSessionFlag(): boolean {
   if (typeof window === 'undefined') return false
@@ -16,7 +18,7 @@ function setSessionFlag(active: boolean): void {
   if (typeof window === 'undefined') return
   try {
     if (active) window.localStorage.setItem(SESSION_FLAG_KEY, '1')
-    else window.localStorage.removeItem(SESSION_FLAG_KEY)
+    else clearSessionStorageFlag()
   } catch {
     // Bỏ qua khi storage bị chặn
   }
