@@ -47,7 +47,9 @@ def build_minimal_text_pdf(pages_items: list[list[tuple[int, int, str]]]) -> byt
         page_entries.append((page_id, content_id, stream_data))
 
     kids_str = " ".join(f"{pid} 0 R" for pid in page_ids)
-    objects.append(f"<< /Type /Pages /Kids [{kids_str}] /Count {len(page_ids)} >>".encode("latin-1"))
+    objects.append(
+        f"<< /Type /Pages /Kids [{kids_str}] /Count {len(page_ids)} >>".encode("latin-1")
+    )
     objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
 
     for page_id, content_id, stream_data in page_entries:

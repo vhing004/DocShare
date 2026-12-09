@@ -251,12 +251,15 @@ def test_e2e_flow_4_and_p1_3_document_visibility_permissions():
     link_doc = _create_doc("Tài liệu Link Only", DocumentVisibility.LINK_ONLY, "link")
     priv_doc = _create_doc("Tài liệu Private", DocumentVisibility.PRIVATE, "priv")
 
-    with patch(
-        "apps.documents.serializers.StorageService.get_presigned_url",
-        side_effect=lambda **kwargs: f"https://minio.local/signed/{kwargs['file_path']}",
-    ), patch(
-        "apps.documents.views.StorageService.get_presigned_url",
-        side_effect=lambda **kwargs: f"https://minio.local/download/{kwargs['file_path']}",
+    with (
+        patch(
+            "apps.documents.serializers.StorageService.get_presigned_url",
+            side_effect=lambda **kwargs: f"https://minio.local/signed/{kwargs['file_path']}",
+        ),
+        patch(
+            "apps.documents.views.StorageService.get_presigned_url",
+            side_effect=lambda **kwargs: f"https://minio.local/download/{kwargs['file_path']}",
+        ),
     ):
         anon_client = APIClient()
         other_client = APIClient()
