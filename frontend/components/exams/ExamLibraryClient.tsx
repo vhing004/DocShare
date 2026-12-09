@@ -40,6 +40,7 @@ export function ExamLibraryClient({ initialData, initialParams }: ExamLibraryCli
   const [loading, setLoading] = useState(!initialData)
   const [error, setError] = useState('')
   const isFirstRender = useRef(true)
+  const paramsRef = useRef<ExamLibraryParams>(initialParams)
 
   useEffect(() => {
     if (isFirstRender.current && initialData) {
@@ -76,27 +77,29 @@ export function ExamLibraryClient({ initialData, initialParams }: ExamLibraryCli
   }, [params, initialData])
 
   const updateParams = (patch: Partial<ExamLibraryParams>, resetPage = true) => {
-    setParams((prev) => {
-      const next: ExamLibraryParams = {
-        ...prev,
-        ...patch,
-        page: resetPage ? 1 : (patch.page ?? prev.page ?? 1),
-      }
-      if (!next.q && next.sort === 'relevance') {
-        next.sort = 'newest'
-      }
-      router.replace(buildUrlQuery(next), { scroll: false })
-      return next
-    })
+    const prev = paramsRef.current
+    const next: ExamLibraryParams = {
+      ...prev,
+      ...patch,
+      page: resetPage ? 1 : (patch.page ?? prev.page ?? 1),
+    }
+    if (!next.q && next.sort === 'relevance') {
+      next.sort = 'newest'
+    }
+    paramsRef.current = next
+    setParams(next)
+    router.replace(buildUrlQuery(next), { scroll: false })
   }
 
   const handleResetFilters = () => {
+    const prev = paramsRef.current
     const next: ExamLibraryParams = {
-      q: params.q,
-      in_questions: params.in_questions,
-      sort: (params.q ? 'relevance' : 'newest') as ExamSortOption,
+      q: prev.q,
+      in_questions: prev.in_questions,
+      sort: (prev.q ? 'relevance' : 'newest') as ExamSortOption,
       page: 1,
     }
+    paramsRef.current = next
     setParams(next)
     router.replace(buildUrlQuery(next), { scroll: false })
   }
