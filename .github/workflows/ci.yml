@@ -116,3 +116,11 @@ jobs:
       - name: Lint
         working-directory: frontend
         run: npm run lint
+
+      - name: Unit tests
+        working-directory: frontend
+        run: npx vitest run --no-cache
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
