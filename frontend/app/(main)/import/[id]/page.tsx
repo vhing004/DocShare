@@ -15,7 +15,9 @@ import {
   extractImportError,
   getAnswerSourceLabel,
   getConfidenceBadge,
+  getImportErrorHint,
   getImportSession,
+  getImportStageLabel,
   getImportStatusLabel,
   listImportQuestions,
 } from '@/lib/imports'
@@ -190,7 +192,26 @@ export default function ImportDetailPage() {
         {session.status === 'failed' && session.error_message && (
           <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{session.error_message}</span>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                {session.error_stage && (
+                  <span className="rounded bg-red-100 px-2 py-0.5">
+                    Giai đoạn: {getImportStageLabel(session.error_stage)}
+                  </span>
+                )}
+                {session.error_code && (
+                  <span className="rounded bg-red-100 px-2 py-0.5 font-mono">
+                    {session.error_code}
+                  </span>
+                )}
+              </div>
+              <p>{session.error_message}</p>
+              {getImportErrorHint(session.error_code) && (
+                <p className="text-xs text-red-600">
+                  Gợi ý: {getImportErrorHint(session.error_code)}
+                </p>
+              )}
+            </div>
           </div>
         )}
 

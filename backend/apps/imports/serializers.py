@@ -50,6 +50,10 @@ class ParsedQuestionSerializer(serializers.ModelSerializer):
 class ImportSessionListSerializer(serializers.ModelSerializer):
     """Serializer tóm tắt phiên nhập đề cho danh sách."""
 
+    error_code = serializers.SerializerMethodField()
+    error_stage = serializers.SerializerMethodField()
+    retryable = serializers.SerializerMethodField()
+
     class Meta:
         model = ImportSession
         fields = [
@@ -69,10 +73,27 @@ class ImportSessionListSerializer(serializers.ModelSerializer):
             "yellow_count",
             "red_count",
             "error_message",
+            "error_code",
+            "error_stage",
+            "retryable",
             "published_exam",
             "created_at",
             "updated_at",
         ]
+
+    def _error_meta(self, obj: ImportSession) -> dict:
+        meta = obj.raw_metadata if isinstance(obj.raw_metadata, dict) else {}
+        err = meta.get("error")
+        return err if isinstance(err, dict) else {}
+
+    def get_error_code(self, obj: ImportSession) -> str | None:
+        return self._error_meta(obj).get("code")
+
+    def get_error_stage(self, obj: ImportSession) -> str | None:
+        return self._error_meta(obj).get("stage")
+
+    def get_retryable(self, obj: ImportSession) -> bool:
+        return bool(self._error_meta(obj).get("retryable", False))
 
 
 class ImportSessionDetailSerializer(ImportSessionListSerializer):

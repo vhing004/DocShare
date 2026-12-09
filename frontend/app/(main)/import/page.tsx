@@ -21,6 +21,7 @@ import {
   createImportSession,
   deleteImportSession,
   extractImportError,
+  getImportStageLabel,
   getImportStatusLabel,
   listImportSessions,
 } from '@/lib/imports'
@@ -329,6 +330,11 @@ export default function ImportPage() {
                     <span>•</span>
                     <span>{item.total_questions} câu</span>
                   </div>
+                  {item.status === 'failed' && item.error_message && (
+                    <p className="mt-1 text-xs text-red-600">
+                      [{item.error_code || getImportStageLabel(item.error_stage)}] {item.error_message}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3">

@@ -220,6 +220,9 @@ export interface ImportSession {
   yellow_count: number
   red_count: number
   error_message: string
+  error_code?: string | null
+  error_stage?: string | null
+  retryable?: boolean
   published_exam: string | null
   created_at: string
   updated_at: string

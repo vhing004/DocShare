@@ -215,6 +215,32 @@ export function getAnswerSourceLabel(source: AnswerSource): string {
   return map[source] ?? source
 }
 
+export function getImportStageLabel(stage?: string | null): string {
+  const map: Record<string, string> = {
+    validation: 'Kiểm tra tệp',
+    storage: 'Đọc tệp từ lưu trữ',
+    extraction: 'Trích xuất nội dung',
+    question_parsing: 'Nhận diện câu hỏi',
+    answer_matching: 'Ghép đáp án',
+    saving: 'Lưu kết quả',
+  }
+  return (stage && map[stage]) || 'Xử lý tệp'
+}
+
+export function getImportErrorHint(code?: string | null): string | null {
+  if (!code) return null
+  const map: Record<string, string> = {
+    ENCRYPTED_FILE: 'Hãy mở file và tắt mật khẩu bảo vệ trước khi tải lên lại.',
+    CORRUPT_FILE: 'Kiểm tra file có mở được bình thường trên máy tính hoặc xuất lại PDF/DOCX mới.',
+    SCANNED_PDF_UNSUPPORTED: 'Hãy dùng bản PDF có thể chọn/sao chép chữ hoặc chuyển sang file DOCX.',
+    LIMIT_EXCEEDED: 'Chia nhỏ đề thi thành các phần dưới 50 trang (PDF) hoặc dưới 10MB (DOCX).',
+    NO_QUESTIONS_FOUND: 'Đảm bảo các câu bắt đầu bằng "Câu 1." / "1." và phương án ghi rõ A., B., C., D.',
+    TRANSIENT_STORAGE_ERROR: 'Sự cố kết nối lưu trữ tạm thời — bạn có thể tải lên lại sau ít phút.',
+    WORKER_ERROR: 'Hệ thống gặp sự cố tạm thời khi phân tích. Vui lòng thử lại.',
+  }
+  return map[code] ?? null
+}
+
 export function extractImportError(err: unknown): string {
   if (axios.isAxiosError(err)) {
     const data = err.response?.data as { detail?: string; file?: string[]; answer_file?: string[] } | undefined

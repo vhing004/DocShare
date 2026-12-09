@@ -17,9 +17,43 @@ from docx.text.paragraph import Paragraph
 class InvalidFileError(Exception):
     """Lỗi file hỏng, sai định dạng, có mật khẩu hoặc vượt quá giới hạn."""
 
+    error_code: str = "CORRUPT_FILE"
+
+
+class EmptyFileError(InvalidFileError):
+    """File rỗng hoặc không có trang."""
+
+    error_code = "EMPTY_FILE"
+
+
+class UnsupportedFormatError(InvalidFileError):
+    """Định dạng file không được hỗ trợ."""
+
+    error_code = "UNSUPPORTED_FORMAT"
+
+
+class CorruptFileError(InvalidFileError):
+    """File bị hỏng hoặc sai cấu trúc."""
+
+    error_code = "CORRUPT_FILE"
+
+
+class EncryptedFileError(InvalidFileError):
+    """File được bảo vệ bằng mật khẩu."""
+
+    error_code = "ENCRYPTED_FILE"
+
+
+class FileLimitExceededError(InvalidFileError):
+    """File vượt quá giới hạn trang hoặc dung lượng."""
+
+    error_code = "LIMIT_EXCEEDED"
+
 
 class ScannedPDFError(Exception):
     """Lỗi PDF bản quét (chứa ít hoặc không có văn bản, cần OCR ở GĐ2)."""
+
+    error_code: str = "SCANNED_PDF_UNSUPPORTED"
 
 
 @dataclass
@@ -203,7 +237,7 @@ def extract_pdf(file_bytes: bytes, max_pages: int | None = None) -> ExtractedDoc
     Hỗ trợ bố cục 1–2 cột, loại header/footer lặp, phát hiện bản quét và kiểm tra giới hạn trang.
     """
     if not file_bytes:
-        raise InvalidFileError("File PDF đang rỗng.")
+        raise EmptyFileError("File PDF đang rỗng.")
 
     if max_pages is None:
         max_pages = int(getattr(settings, "LIMITS", {}).get("MAX_PDF_PAGES", 50))
@@ -213,19 +247,19 @@ def extract_pdf(file_bytes: bytes, max_pages: int | None = None) -> ExtractedDoc
     except Exception as exc:
         msg = str(exc).lower()
         if "password" in msg or "encrypted" in msg:
-            raise InvalidFileError(
+            raise EncryptedFileError(
                 "File PDF đang được bảo vệ bằng mật khẩu. Vui lòng gỡ mật khẩu trước khi tải lên."
             ) from exc
-        raise InvalidFileError(
+        raise CorruptFileError(
             "Không thể đọc file PDF. File có thể bị hỏng hoặc không đúng định dạng."
         ) from exc
 
     with pdf:
         total_pages = len(pdf.pages)
         if total_pages == 0:
-            raise InvalidFileError("File PDF không có trang nào.")
+            raise EmptyFileError("File PDF không có trang nào.")
         if total_pages > max_pages:
-            raise InvalidFileError(
+            raise FileLimitExceededError(
                 f"File PDF có {total_pages} trang, vượt quá giới hạn {max_pages} trang."
             )
 
@@ -331,12 +365,12 @@ def extract_docx(file_bytes: bytes) -> ExtractedDocument:
     Trích xuất văn bản, định dạng run (bold/underline/color/highlight) và bảng từ file DOCX.
     """
     if not file_bytes:
-        raise InvalidFileError("File DOCX đang rỗng.")
+        raise EmptyFileError("File DOCX đang rỗng.")
 
     try:
         doc: DocxDocument = docx.Document(io.BytesIO(file_bytes))
     except Exception as exc:
-        raise InvalidFileError(
+        raise CorruptFileError(
             "Không thể đọc file DOCX. File có thể bị hỏng hoặc không đúng định dạng."
         ) from exc
 
