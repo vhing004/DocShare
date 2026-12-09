@@ -253,3 +253,62 @@ class ModerationFlowTests(APITestCase):
         self.assertFalse(log_admin.has_add_permission(None))
         self.assertFalse(log_admin.has_change_permission(None))
         self.assertFalse(log_admin.has_delete_permission(None))
+
+    def test_strict_admin_only_user_management_and_logs(self):
+        admin_user = User.objects.create_user(
+            email="admin@example.com",
+            password="Password123!",
+            is_email_verified=True,
+            role=UserRole.ADMIN,
+        )
+
+        users_url = reverse("admin-user-list")
+        logs_url = reverse("moderation-logs")
+        role_url = reverse("admin-user-role", kwargs={"pk": self.owner.pk})
+        status_url = reverse("admin-user-status", kwargs={"pk": self.owner.pk})
+
+        # Moderator bị chặn 403 khỏi các endpoint chỉ dành cho Admin
+        self.client.force_authenticate(user=self.moderator)
+        self.assertEqual(self.client.get(users_url).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get(logs_url).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(
+            self.client.patch(role_url, {"role": UserRole.CONTRIBUTOR}, format="json").status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.client.patch(status_url, {"is_active": False}, format="json").status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # Admin thao tác thành công
+        self.client.force_authenticate(user=admin_user)
+        self.assertEqual(self.client.get(users_url).status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get(logs_url).status_code, status.HTTP_200_OK)
+
+        res_role = self.client.patch(role_url, {"role": UserRole.CONTRIBUTOR}, format="json")
+        self.assertEqual(res_role.status_code, status.HTTP_200_OK)
+        self.owner.refresh_from_db()
+        self.assertEqual(self.owner.role, UserRole.CONTRIBUTOR)
+
+        res_ban = self.client.patch(
+            status_url,
+            {"is_active": False, "reason": "Khóa kiểm thử"},
+            format="json",
+        )
+        self.assertEqual(res_ban.status_code, status.HTTP_200_OK)
+        self.owner.refresh_from_db()
+        self.assertFalse(self.owner.is_active)
+
+        # Chặn admin tự đổi role hoặc tự khóa chính mình
+        self_role_url = reverse("admin-user-role", kwargs={"pk": admin_user.pk})
+        self_status_url = reverse("admin-user-status", kwargs={"pk": admin_user.pk})
+        self.assertEqual(
+            self.client.patch(self_role_url, {"role": UserRole.MEMBER}, format="json").status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertEqual(
+            self.client.patch(self_status_url, {"is_active": False}, format="json").status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertTrue(AdminLog.objects.filter(action="user.role_change").exists())
+        self.assertTrue(AdminLog.objects.filter(action="user.ban").exists())

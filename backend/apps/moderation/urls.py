@@ -2,6 +2,9 @@ from django.urls import path
 
 from apps.moderation.views import (
     AdminLogListView,
+    AdminUserListView,
+    AdminUserRoleUpdateView,
+    AdminUserStatusUpdateView,
     ModerationReportProcessView,
     ModerationReportQueueView,
     ModerationStatsView,
@@ -23,4 +26,7 @@ moderation_urlpatterns = [
     ),
     path("stats/", ModerationStatsView.as_view(), name="moderation-stats"),
     path("logs/", AdminLogListView.as_view(), name="moderation-logs"),
+    path("users/", AdminUserListView.as_view(), name="admin-user-list"),
+    path("users/<int:pk>/role/", AdminUserRoleUpdateView.as_view(), name="admin-user-role"),
+    path("users/<int:pk>/status/", AdminUserStatusUpdateView.as_view(), name="admin-user-status"),
 ]

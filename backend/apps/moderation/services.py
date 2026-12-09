@@ -10,7 +10,7 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from apps.accounts.models import User
+from apps.accounts.models import ROLE_HIERARCHY, User, UserRole
 from apps.accounts.services import revoke_all_user_tokens
 from apps.attempts.models import Attempt
 from apps.documents.models import Document, DocumentVisibility
@@ -440,3 +440,74 @@ def get_moderation_stats() -> dict:
         ).count(),
         "total_attempts": Attempt.objects.count(),
     }
+
+
+@transaction.atomic
+def update_user_role(
+    *,
+    actor: User,
+    target_user: User,
+    new_role: str,
+    ip_address: str | None = None,
+) -> User:
+    """Thay đổi vai trò của người dùng (chỉ dành cho Admin)."""
+    if actor.pk == target_user.pk:
+        raise ValidationError("Bạn không thể tự thay đổi vai trò của chính mình.")
+    if new_role not in UserRole.values:
+        raise ValidationError({"role": "Vai trò không hợp lệ."})
+
+    old_role = target_user.role
+    if old_role == new_role:
+        return target_user
+
+    target_user.role = new_role
+    target_user.save(update_fields=["role", "updated_at"])
+
+    # Nếu bị hạ quyền, thu hồi các phiên refresh token cũ để áp dụng quyền mới ngay
+    if ROLE_HIERARCHY.get(new_role, 0) < ROLE_HIERARCHY.get(old_role, 0):
+        revoke_all_user_tokens(target_user)
+
+    _record_admin_log(
+        actor=actor,
+        action="user.role_change",
+        target_type=ReportTargetType.USER,
+        target_id=str(target_user.pk),
+        target_repr=target_user.email,
+        details={"old_role": old_role, "new_role": new_role},
+        ip_address=ip_address,
+    )
+    return target_user
+
+
+@transaction.atomic
+def update_user_active_status(
+    *,
+    actor: User,
+    target_user: User,
+    is_active: bool,
+    reason: str = "",
+    ip_address: str | None = None,
+) -> User:
+    """Khóa hoặc mở khóa tài khoản người dùng (chỉ dành cho Admin)."""
+    if actor.pk == target_user.pk:
+        raise ValidationError("Bạn không thể tự khóa tài khoản của chính mình.")
+
+    if target_user.is_active == is_active:
+        return target_user
+
+    target_user.is_active = is_active
+    target_user.save(update_fields=["is_active", "updated_at"])
+
+    if not is_active:
+        revoke_all_user_tokens(target_user)
+
+    _record_admin_log(
+        actor=actor,
+        action="user.ban" if not is_active else "user.unban",
+        target_type=ReportTargetType.USER,
+        target_id=str(target_user.pk),
+        target_repr=target_user.email,
+        details={"is_active": is_active, "reason": reason.strip()},
+        ip_address=ip_address,
+    )
+    return target_user

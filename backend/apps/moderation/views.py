@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
@@ -5,10 +6,14 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import IsEmailVerified, IsModeratorOrAbove
+from apps.accounts.models import User
+from apps.accounts.permissions import IsAdminRole, IsEmailVerified, IsModeratorOrAbove
 from apps.moderation.models import AdminLog, Report
 from apps.moderation.serializers import (
     AdminLogSerializer,
+    AdminUserListSerializer,
+    AdminUserRoleUpdateSerializer,
+    AdminUserStatusUpdateSerializer,
     ReportCreateSerializer,
     ReportProcessSerializer,
     ReportSerializer,
@@ -17,6 +22,8 @@ from apps.moderation.services import (
     create_report_and_check_autohide,
     get_moderation_stats,
     process_report,
+    update_user_active_status,
+    update_user_role,
 )
 
 
@@ -139,9 +146,9 @@ class ModerationStatsView(APIView):
 
 
 class AdminLogListView(generics.ListAPIView):
-    """GET /api/moderation/logs/ — Nhật ký hoạt động quản trị."""
+    """GET /api/moderation/logs/ — Nhật ký hoạt động quản trị (chỉ Admin)."""
 
-    permission_classes = [IsAuthenticated, IsModeratorOrAbove]
+    permission_classes = [IsAuthenticated, IsAdminRole]
     serializer_class = AdminLogSerializer
 
     def get_queryset(self):
@@ -150,3 +157,64 @@ class AdminLogListView(generics.ListAPIView):
         if action:
             qs = qs.filter(action=action)
         return qs
+
+
+class AdminUserListView(generics.ListAPIView):
+    """GET /api/moderation/users/ — Danh sách người dùng cho Admin."""
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+    serializer_class = AdminUserListSerializer
+
+    def get_queryset(self):
+        qs = User.objects.order_by("-date_joined")
+        q = (self.request.query_params.get("q") or "").strip()
+        if q:
+            qs = qs.filter(
+                Q(email__icontains=q) | Q(username__icontains=q) | Q(display_name__icontains=q)
+            )
+        role = self.request.query_params.get("role")
+        if role:
+            qs = qs.filter(role=role)
+        is_active = self.request.query_params.get("is_active")
+        if is_active in ("true", "false"):
+            qs = qs.filter(is_active=(is_active == "true"))
+        return qs
+
+
+class AdminUserRoleUpdateView(APIView):
+    """PATCH /api/moderation/users/<id>/role/ — Đổi vai trò người dùng (chỉ Admin)."""
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def patch(self, request, pk: int):
+        target_user = get_object_or_404(User, pk=pk)
+        serializer = AdminUserRoleUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        updated = update_user_role(
+            actor=request.user,
+            target_user=target_user,
+            new_role=serializer.validated_data["role"],
+            ip_address=_get_client_ip(request),
+        )
+        return Response(AdminUserListSerializer(updated).data)
+
+
+class AdminUserStatusUpdateView(APIView):
+    """PATCH /api/moderation/users/<id>/status/ — Khóa hoặc mở khóa tài khoản (chỉ Admin)."""
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def patch(self, request, pk: int):
+        target_user = get_object_or_404(User, pk=pk)
+        serializer = AdminUserStatusUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        updated = update_user_active_status(
+            actor=request.user,
+            target_user=target_user,
+            is_active=serializer.validated_data["is_active"],
+            reason=serializer.validated_data.get("reason", ""),
+            ip_address=_get_client_ip(request),
+        )
+        return Response(AdminUserListSerializer(updated).data)

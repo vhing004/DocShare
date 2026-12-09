@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.accounts.models import User, UserRole
 from apps.moderation.models import (
     AdminLog,
     Report,
@@ -149,3 +150,34 @@ class AdminLogSerializer(serializers.ModelSerializer):
 
     def get_actor_email(self, obj: AdminLog) -> str:
         return obj.actor.email if obj.actor else "system"
+
+
+class AdminUserListSerializer(serializers.ModelSerializer):
+    """Serializer danh sách người dùng cho trang quản trị Admin."""
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "email",
+            "username",
+            "display_name",
+            "role",
+            "is_email_verified",
+            "is_active",
+            "date_joined",
+            "last_login",
+        ]
+
+
+class AdminUserRoleUpdateSerializer(serializers.Serializer):
+    """Payload đổi vai trò người dùng."""
+
+    role = serializers.ChoiceField(choices=UserRole.choices)
+
+
+class AdminUserStatusUpdateSerializer(serializers.Serializer):
+    """Payload khóa / mở khóa người dùng."""
+
+    is_active = serializers.BooleanField()
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=500, default="")
