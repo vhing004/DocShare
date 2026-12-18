@@ -16,6 +16,9 @@ import {
 import { AttemptQuestionCard } from '@/components/attempts/AttemptQuestionCard'
 import { AttemptTimer } from '@/components/attempts/AttemptTimer'
 import { QuestionPalette } from '@/components/attempts/QuestionPalette'
+import { useAuth } from '@/components/auth/AuthProvider'
+import { ConfirmLeaveModal } from '@/components/common/ConfirmLeaveModal'
+import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import {
   clearLocalAttemptDraft,
   loadLocalAttemptDraft,
@@ -36,6 +39,7 @@ export default function TakeAttemptPage() {
   const params = useParams<{ id: string }>()
   const router = useRouter()
   const attemptId = params?.id || ''
+  const { user, isLoading: authLoading } = useAuth()
 
   const [attempt, setAttempt] = useState<AttemptDetail | null>(null)
   const [loading, setLoading] = useState(true)
@@ -78,7 +82,12 @@ export default function TakeAttemptPage() {
   )
 
   useEffect(() => {
-    if (!attemptId) return
+    if (!attemptId || authLoading) return
+    if (!user) {
+      setLoading(false)
+      setError('Vui lòng đăng nhập để tiếp tục làm bài.')
+      return
+    }
     let active = true
     setLoading(true)
 
@@ -129,7 +138,12 @@ export default function TakeAttemptPage() {
       active = false
       if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current)
     }
-  }, [attemptId, router, flushSync])
+  }, [attemptId, authLoading, user, router, flushSync])
+
+  const leaveGuard = useLeaveGuard({
+    when: Boolean(attempt && attempt.status === 'in_progress' && !submitting),
+    onSaveBeforeLeave: () => flushSync(),
+  })
 
   useEffect(() => {
     const handleOnline = () => {
@@ -489,6 +503,18 @@ export default function TakeAttemptPage() {
           </div>
         </div>
       )}
+      <ConfirmLeaveModal
+        isOpen={leaveGuard.isModalOpen}
+        title="Bạn đang trong phiên làm bài"
+        description="Nếu rời khỏi trang lúc này, các câu đã chọn sẽ được lưu nháp, nhưng đồng hồ (nếu là chế độ thi thử) vẫn tiếp tục chạy. Bạn có chắc muốn thoát?"
+        showSaveAndLeave
+        saveAndLeaveLabel="Lưu nháp & Thoát"
+        leaveLabel="Vẫn thoát"
+        isSaving={leaveGuard.isSaving}
+        onStay={leaveGuard.handleStay}
+        onLeave={leaveGuard.handleLeave}
+        onSaveAndLeave={leaveGuard.handleSaveAndLeave}
+      />
     </div>
   )
 }

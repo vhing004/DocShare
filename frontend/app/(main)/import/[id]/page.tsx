@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
+import { useAuth } from '@/components/auth/AuthProvider'
 import {
   AlertCircle,
   ArrowLeft,
@@ -30,6 +31,7 @@ import type {
 export default function ImportDetailPage() {
   const params = useParams<{ id: string }>()
   const sessionId = params.id
+  const { user, isLoading: authLoading } = useAuth()
 
   const [session, setSession] = useState<ImportSessionDetail | null>(null)
   const [questions, setQuestions] = useState<ParsedQuestion[]>([])
@@ -65,8 +67,14 @@ export default function ImportDetailPage() {
   )
 
   useEffect(() => {
+    if (authLoading) return
+    if (!user) {
+      setLoading(false)
+      setError('Vui lòng đăng nhập để xem tiến độ nhập đề.')
+      return
+    }
     fetchSession()
-  }, [fetchSession])
+  }, [authLoading, user, fetchSession])
 
   // Tự động poll mỗi 2 giây khi pipeline đang chạy
   useEffect(() => {

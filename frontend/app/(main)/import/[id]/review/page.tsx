@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -11,6 +11,8 @@ import {
   Rocket,
   Sparkles,
 } from 'lucide-react'
+import { useAuth } from '@/components/auth/AuthProvider'
+import { ConfirmLeaveModal } from '@/components/common/ConfirmLeaveModal'
 import { PDFViewer } from '@/components/documents/PDFViewer'
 import { DocxPreview } from '@/components/imports/DocxPreview'
 import { PublishExamModal } from '@/components/imports/PublishExamModal'
@@ -18,6 +20,7 @@ import {
   QuestionEditorCard,
   type QuestionSaveState,
 } from '@/components/imports/QuestionEditorCard'
+import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import {
   createImportQuestion,
   deleteImportQuestion,
@@ -40,7 +43,9 @@ type ReviewFilter = 'all' | 'needs_fix' | 'low' | 'medium' | 'high' | 'skipped'
 
 export default function ImportReviewPage() {
   const params = useParams<{ id: string }>()
+  const router = useRouter()
   const sessionId = params.id
+  const { user, isLoading: authLoading } = useAuth()
 
   const [session, setSession] = useState<ImportSessionDetail | null>(null)
   const [questions, setQuestions] = useState<ParsedQuestion[]>([])
@@ -74,6 +79,13 @@ export default function ImportReviewPage() {
   }, [sessionId])
 
   useEffect(() => {
+    if (authLoading) return
+    if (!user) {
+      setLoading(false)
+      setError('Vui lòng đăng nhập để xem lại và chỉnh sửa đề.')
+      return
+    }
+
     let active = true
     async function init() {
       try {
@@ -111,7 +123,7 @@ export default function ImportReviewPage() {
       active = false
       Object.values(timers).forEach(clearTimeout)
     }
-  }, [sessionId, loadAllQuestions])
+  }, [authLoading, user, sessionId, loadAllQuestions])
 
   const flushSaveQuestion = useCallback(
     async (questionId: number) => {
@@ -296,6 +308,25 @@ export default function ImportReviewPage() {
     [questions, selectedQuestionId]
   )
 
+  const flushAllPending = useCallback(async () => {
+    Object.values(timersRef.current).forEach(clearTimeout)
+    timersRef.current = {}
+    const pendingIds = Object.keys(pendingPatchRef.current).map(Number)
+    if (pendingIds.length > 0) {
+      await Promise.all(pendingIds.map((id) => flushSaveQuestion(id)))
+    }
+  }, [flushSaveQuestion])
+
+  const isReviewActive = Boolean(
+    session && !publishedExam && !session.published_exam && !loading && !error
+  )
+  const isAnySaving = Object.values(saveStates).some((state) => state === 'saving')
+
+  const leaveGuard = useLeaveGuard({
+    when: isReviewActive,
+    onSaveBeforeLeave: flushAllPending,
+  })
+
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-12 text-center text-gray-500">
@@ -326,13 +357,14 @@ export default function ImportReviewPage() {
       {/* Thanh công cụ trên cùng */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
         <div>
-          <Link
-            href={`/import/${session.id}`}
+          <button
+            type="button"
+            onClick={() => leaveGuard.requestLeave(() => router.push(`/import/${session.id}`))}
             className="mb-1 inline-flex items-center gap-1 text-xs text-gray-500 hover:text-blue-600"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Quay lại tiến độ phân tích
-          </Link>
+          </button>
           <h1 className="text-xl font-bold text-gray-900">{session.title}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-full bg-gray-100 px-2.5 py-0.5 font-medium text-gray-700">
@@ -346,6 +378,15 @@ export default function ImportReviewPage() {
             </span>
             <span className="rounded-full bg-red-100 px-2.5 py-0.5 font-medium text-red-800">
               Đỏ: {counts.red}
+            </span>
+            <span
+              className={`rounded-full px-2.5 py-0.5 font-medium ${
+                isAnySaving
+                  ? 'bg-blue-50 text-blue-700'
+                  : 'bg-emerald-50 text-emerald-700'
+              }`}
+            >
+              {isAnySaving ? 'Đang lưu tự động...' : 'Đã lưu tự động'}
             </span>
           </div>
         </div>
@@ -503,6 +544,19 @@ export default function ImportReviewPage() {
           setIsPublishOpen(false)
           setSession((prev) => (prev ? { ...prev, published_exam: exam.id } : prev))
         }}
+      />
+
+      <ConfirmLeaveModal
+        isOpen={leaveGuard.isModalOpen}
+        title="Rời khỏi màn hình xem lại đề?"
+        description="Bạn đang xem lại và chỉnh sửa đề thi chưa xuất bản. Chọn 'Lưu & Thoát' để đồng bộ mọi thay đổi mới nhất trước khi rời đi."
+        showSaveAndLeave
+        saveAndLeaveLabel="Lưu & Thoát"
+        leaveLabel="Thoát không lưu"
+        isSaving={leaveGuard.isSaving}
+        onStay={leaveGuard.handleStay}
+        onLeave={leaveGuard.handleLeave}
+        onSaveAndLeave={leaveGuard.handleSaveAndLeave}
       />
     </div>
   )

@@ -7,6 +7,7 @@ import apiClient, {
   SESSION_FLAG_KEY,
   setAccessToken,
 } from '@/lib/api'
+import { refreshAccessToken } from '@/lib/auth'
 import { AuthProvider, useAuth } from '@/components/auth/AuthProvider'
 
 const replaceMock = vi.fn()
@@ -209,6 +210,53 @@ describe('auth token memory store & refresh sync', () => {
     expect(screen.getByTestId('email').textContent).toBe('none')
     expect(screen.getByRole('alert').textContent).toContain('Phiên đăng nhập đã hết hạn')
     expect(replaceMock).toHaveBeenCalledWith('/login?next=%2Fimport')
+
+    unsubscribe()
+  })
+
+  it('dùng chung 1 request refresh khi refreshAccessToken và API 401 chạy song song', async () => {
+    let refreshCalls = 0
+    const expiredListener = vi.fn()
+    const unsubscribe = onSessionExpired(expiredListener)
+
+    apiClient.defaults.adapter = vi.fn(async (config) => {
+      if (config.url?.includes('/auth/token/refresh/')) {
+        refreshCalls += 1
+        await new Promise((r) => setTimeout(r, 15))
+        return {
+          data: { access: 'single-flight-token' },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        }
+      }
+      if (config.headers?.Authorization === 'Bearer single-flight-token') {
+        return {
+          data: { ok: true },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        }
+      }
+      throw Object.assign(new Error('Unauthorized'), {
+        config,
+        response: { status: 401, data: { detail: 'Unauthorized' } },
+      })
+    })
+
+    const [token, res1, res2] = await Promise.all([
+      refreshAccessToken(),
+      apiClient.get('/imports/1/'),
+      apiClient.get('/imports/1/questions/'),
+    ])
+
+    expect(token).toBe('single-flight-token')
+    expect(res1.status).toBe(200)
+    expect(res2.status).toBe(200)
+    expect(refreshCalls).toBe(1)
+    expect(expiredListener).not.toHaveBeenCalled()
 
     unsubscribe()
   })

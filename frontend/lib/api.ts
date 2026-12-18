@@ -73,20 +73,43 @@ apiClient.interceptors.request.use(
 )
 
 // ==============================================================================
-// RESPONSE INTERCEPTOR — tự refresh token khi 401
+// RESPONSE INTERCEPTOR — tự refresh token khi 401 (single-flight lock dùng chung)
 // ==============================================================================
-let isRefreshing = false
-let failedQueue: Array<{
-  resolve: (value: unknown) => void
-  reject: (reason?: unknown) => void
-}> = []
+let refreshPromise: Promise<string> | null = null
 
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach(({ resolve, reject }) => {
-    if (error) reject(error)
-    else resolve(token)
-  })
-  failedQueue = []
+/**
+ * Làm mới access token theo cơ chế single-flight:
+ * mọi lời gọi đồng thời (AuthProvider.initAuth và interceptor 401) dùng chung 1 request.
+ */
+export async function executeTokenRefresh(): Promise<string> {
+  if (refreshPromise) {
+    return refreshPromise
+  }
+
+  refreshPromise = apiClient
+    .post<{ access: string }>('/auth/token/refresh/')
+    .then((response) => {
+      const { access } = response.data
+      setAccessToken(access)
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(SESSION_FLAG_KEY, '1')
+        } catch {
+          // Bỏ qua khi storage bị chặn
+        }
+      }
+      return access
+    })
+    .catch((refreshError) => {
+      setAccessToken(null)
+      notifySessionExpired()
+      throw refreshError
+    })
+    .finally(() => {
+      refreshPromise = null
+    })
+
+  return refreshPromise
 }
 
 apiClient.interceptors.response.use(
@@ -102,34 +125,13 @@ apiClient.interceptors.response.use(
 
     // Chỉ xử lý 401 cho các endpoint thông thường và tránh vòng lặp retry
     if (error.response?.status === 401 && !originalRequest?._retry && !isAuthEndpoint) {
-      if (isRefreshing) {
-        // Đang refresh rồi — thêm vào queue chờ
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject })
-        }).then((token) => {
-          originalRequest.headers.Authorization = `Bearer ${token}`
-          return apiClient(originalRequest)
-        })
-      }
-
       originalRequest._retry = true
-      isRefreshing = true
-
       try {
-        // Refresh token (gửi kèm cookie tự động)
-        const response = await apiClient.post<{ access: string }>('/auth/token/refresh/')
-        const { access } = response.data
-        setAccessToken(access)
-        processQueue(null, access)
+        const access = await executeTokenRefresh()
         originalRequest.headers.Authorization = `Bearer ${access}`
         return apiClient(originalRequest)
       } catch (refreshError) {
-        processQueue(refreshError, null)
-        setAccessToken(null)
-        notifySessionExpired()
         return Promise.reject(refreshError)
-      } finally {
-        isRefreshing = false
       }
     }
 

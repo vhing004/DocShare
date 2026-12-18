@@ -1,9 +1,9 @@
 'use client'
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { onSessionExpired } from '@/lib/api'
+import { getAccessToken, onSessionExpired } from '@/lib/api'
 import {
   fetchCurrentUser,
   hasSessionFlag,
@@ -46,6 +46,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [sessionExpired, setSessionExpired] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
+  const pathnameRef = useRef(pathname)
+
+  useEffect(() => {
+    pathnameRef.current = pathname
+  }, [pathname])
 
   const dismissSessionExpired = useCallback(() => {
     setSessionExpired(false)
@@ -61,12 +66,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return onSessionExpired(() => {
       setUser(null)
       setSessionExpired(true)
-      if (isPrivatePath(pathname)) {
-        const nextQuery = pathname ? `?next=${encodeURIComponent(pathname)}` : ''
+      const currentPath = pathnameRef.current
+      if (isPrivatePath(currentPath)) {
+        const nextQuery = currentPath ? `?next=${encodeURIComponent(currentPath)}` : ''
         router.replace(`/login${nextQuery}`)
       }
     })
-  }, [pathname, router])
+  }, [router])
+
+  // Đồng bộ lại access token nếu trình duyệt khôi phục trang từ bfcache (nút Back/Forward)
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted || !hasSessionFlag() || getAccessToken()) return
+      void refreshAccessToken().then((token) => {
+        if (!token) {
+          setUser(null)
+        }
+      })
+    }
+    window.addEventListener('pageshow', handlePageShow)
+    return () => window.removeEventListener('pageshow', handlePageShow)
+  }, [])
 
   // Silent refresh khi tải trang chỉ chạy nếu có dấu hiệu phiên trước đó (tránh lỗi Console 401 cho khách)
   useEffect(() => {

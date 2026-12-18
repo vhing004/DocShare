@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { formatDurationSeconds, getAttemptResult } from '@/lib/attempts'
+import { useAuth } from '@/components/auth/AuthProvider'
 import { ReportButton } from '@/components/moderation/ReportModal'
 import type { AttemptResult } from '@/types'
 
@@ -23,6 +24,7 @@ type ResultFilter = 'all' | 'wrong' | 'correct' | 'unanswered'
 export default function AttemptResultPage() {
   const params = useParams<{ id: string }>()
   const attemptId = params?.id || ''
+  const { user, isLoading: authLoading } = useAuth()
 
   const [result, setResult] = useState<AttemptResult | null>(null)
   const [loading, setLoading] = useState(true)
@@ -30,7 +32,12 @@ export default function AttemptResultPage() {
   const [filter, setFilter] = useState<ResultFilter>('all')
 
   useEffect(() => {
-    if (!attemptId) return
+    if (!attemptId || authLoading) return
+    if (!user) {
+      setLoading(false)
+      setError('Vui lòng đăng nhập để xem kết quả bài làm.')
+      return
+    }
     let active = true
     setLoading(true)
 
@@ -48,7 +55,7 @@ export default function AttemptResultPage() {
     return () => {
       active = false
     }
-  }, [attemptId])
+  }, [attemptId, authLoading, user])
 
   if (loading) {
     return (

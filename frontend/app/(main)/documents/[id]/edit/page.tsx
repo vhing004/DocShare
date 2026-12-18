@@ -5,7 +5,9 @@ import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Loader2, Save, Trash2, Upload } from 'lucide-react'
 import { useAuth } from '@/components/auth/AuthProvider'
+import { ConfirmLeaveModal } from '@/components/common/ConfirmLeaveModal'
 import { FileDropzone } from '@/components/documents/FileDropzone'
+import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import { UploadProgress, type UploadStatus } from '@/components/documents/UploadProgress'
 import {
   GRADE_OPTIONS,
@@ -62,6 +64,20 @@ export default function EditDocumentPage() {
   // Xác nhận xóa mềm
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+
+  const isDirty = Boolean(
+    doc &&
+      (title !== doc.title ||
+        description !== doc.description ||
+        subject !== doc.subject ||
+        grade !== doc.grade ||
+        visibility !== doc.visibility ||
+        newFile !== null)
+  )
+
+  const leaveGuard = useLeaveGuard({
+    when: isDirty && !savingMeta && !deleting,
+  })
 
   useEffect(() => {
     if (!docId || authLoading) return
@@ -203,13 +219,14 @@ export default function EditDocumentPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <Link
-            href={`/documents/${doc.id}`}
+          <button
+            type="button"
+            onClick={() => leaveGuard.requestLeave(() => router.push(`/documents/${doc.id}`))}
             className="mb-2 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay lại trang chi tiết</span>
-          </Link>
+          </button>
           <h1 className="text-2xl font-bold text-gray-900">Chỉnh sửa tài liệu</h1>
         </div>
       </div>
@@ -445,6 +462,14 @@ export default function EditDocumentPage() {
           )}
         </div>
       </div>
+      <ConfirmLeaveModal
+        isOpen={leaveGuard.isModalOpen}
+        title="Rời khỏi trang chỉnh sửa tài liệu?"
+        description="Bạn có thay đổi chưa được lưu trên tài liệu này. Nếu thoát ngay, các thay đổi sẽ bị mất."
+        leaveLabel="Thoát không lưu"
+        onStay={leaveGuard.handleStay}
+        onLeave={leaveGuard.handleLeave}
+      />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import apiClient, {
   clearSessionStorageFlag,
+  executeTokenRefresh,
   SESSION_FLAG_KEY,
   setAccessToken,
 } from '@/lib/api'
@@ -75,13 +76,8 @@ export async function loginWithGoogleCredential(credential: string): Promise<Aut
 
 export async function refreshAccessToken(): Promise<string | null> {
   try {
-    const { data } = await apiClient.post<{ access: string }>('/auth/token/refresh/')
-    setAccessToken(data.access)
-    setSessionFlag(true)
-    return data.access
+    return await executeTokenRefresh()
   } catch {
-    setAccessToken(null)
-    setSessionFlag(false)
     return null
   }
 }
