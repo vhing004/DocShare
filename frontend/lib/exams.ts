@@ -32,6 +32,7 @@ export const EXAM_SORT_OPTIONS: Array<{ value: ExamSortOption; label: string }> 
 
 function buildLibraryQueryParams(params: ExamLibraryParams = {}): Record<string, string | number | boolean> {
   const query: Record<string, string | number | boolean> = {}
+  if (params.owner !== undefined && params.owner !== '') query.owner = params.owner
   if (params.q && params.q.trim()) query.q = params.q.trim()
   if (params.subject) query.subject = params.subject
   if (params.grade) query.grade = params.grade

@@ -4,7 +4,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.documents.models import DocumentVisibility, Grade, Subject
-from apps.exams.models import Exam
+from apps.exams.models import Exam, ExamStatus
 
 User = get_user_model()
 
@@ -80,3 +80,62 @@ def test_my_exams_and_exam_detail_permissions():
     client.force_authenticate(user=owner)
     assert client.delete(f"/api/exams/{private_exam.id}/").status_code == status.HTTP_204_NO_CONTENT
     assert not Exam.objects.filter(id=private_exam.id).exists()
+
+
+@pytest.mark.django_db
+def test_exam_library_filter_by_owner():
+    owner = User.objects.create_user(
+        email="author_exam@example.com", password="Password123!", display_name="Vinh"
+    )
+    other = User.objects.create_user(
+        email="other_author@example.com", password="Password123!", display_name="Linh"
+    )
+
+    pub_exam = Exam.objects.create(
+        owner=owner,
+        title="Đề Vinh Công Khai",
+        subject=Subject.MATH,
+        grade=Grade.GRADE_12,
+        visibility=DocumentVisibility.PUBLIC,
+        status=ExamStatus.PUBLISHED,
+        question_count=10,
+    )
+    Exam.objects.create(
+        owner=owner,
+        title="Đề Vinh Nháp",
+        subject=Subject.MATH,
+        grade=Grade.GRADE_12,
+        visibility=DocumentVisibility.PUBLIC,
+        status=ExamStatus.DRAFT,
+        question_count=10,
+    )
+    Exam.objects.create(
+        owner=owner,
+        title="Đề Vinh Riêng Tư",
+        subject=Subject.MATH,
+        grade=Grade.GRADE_12,
+        visibility=DocumentVisibility.PRIVATE,
+        status=ExamStatus.PUBLISHED,
+        question_count=10,
+    )
+    Exam.objects.create(
+        owner=other,
+        title="Đề Linh Công Khai",
+        subject=Subject.MATH,
+        grade=Grade.GRADE_12,
+        visibility=DocumentVisibility.PUBLIC,
+        status=ExamStatus.PUBLISHED,
+        question_count=10,
+    )
+
+    client = APIClient()
+    res = client.get("/api/exams/", {"owner": owner.id})
+    assert res.status_code == status.HTTP_200_OK
+    ids = [item["id"] for item in res.data["results"]]
+    assert ids == [str(pub_exam.id)]
+
+    for bad_owner in ("abc", "0", "-1"):
+        bad_res = client.get("/api/exams/", {"owner": bad_owner})
+        assert bad_res.status_code == status.HTTP_200_OK
+        assert bad_res.data["count"] == 0
+        assert bad_res.data["results"] == []

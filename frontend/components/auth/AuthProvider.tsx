@@ -142,7 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {sessionExpired && (
         <div
           role="alert"
-          className="border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/70 dark:text-amber-200"
+          className="border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900"
         >
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
             <span>
@@ -152,7 +152,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               <Link
                 href="/login"
                 onClick={dismissSessionExpired}
-                className="font-semibold text-amber-950 underline hover:no-underline dark:text-amber-100"
+                className="font-semibold text-amber-950 underline hover:no-underline"
               >
                 Đăng nhập lại
               </Link>

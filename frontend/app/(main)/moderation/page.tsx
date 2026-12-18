@@ -137,24 +137,22 @@ export default function ModerationPage() {
   if (authLoading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
+        <Loader2 className="h-7 w-7 animate-spin text-ink" />
       </div>
     )
   }
 
   if (!isModerator) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+      <div className="mx-auto max-w-lg rounded-2xl border border-line bg-surface p-8 text-center">
         <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-red-500" />
-        <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-          Không có quyền truy cập
-        </h1>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+        <h1 className="text-lg font-bold text-ink">Không có quyền truy cập</h1>
+        <p className="mt-2 text-sm text-ink-muted">
           Trang này chỉ dành cho Kiểm duyệt viên hoặc Quản trị viên.
         </p>
         <Link
           href="/"
-          className="mt-5 inline-flex rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+          className="mt-5 inline-flex rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover"
         >
           Về trang chủ
         </Link>
@@ -166,11 +164,11 @@ export default function ModerationPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
-            <ShieldCheck className="h-6 w-6 text-blue-700 dark:text-blue-400" />
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink">
+            <ShieldCheck className="h-6 w-6 text-ink" />
             <span>Kiểm duyệt & Quản trị tối thiểu</span>
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-ink-muted">
             Xử lý hàng đợi báo cáo vi phạm, theo dõi thống kê và nhật ký quản trị.
           </p>
         </div>
@@ -178,35 +176,25 @@ export default function ModerationPage() {
 
       {stats && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/50 dark:bg-amber-950/30">
-            <div className="text-xs font-medium text-amber-700 dark:text-amber-300">
-              Báo cáo chờ xử lý
-            </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-amber-900 dark:text-amber-100">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+            <div className="text-xs font-medium text-amber-700">Báo cáo chờ xử lý</div>
+            <div className="mt-1 font-mono text-2xl font-bold text-amber-900">
               {stats.pending_reports}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Đề thi công khai
-            </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-slate-900 dark:text-slate-100">
-              {stats.public_exams}
-            </div>
+          <div className="rounded-xl border border-line bg-surface p-4">
+            <div className="text-xs font-medium text-ink-muted">Đề thi công khai</div>
+            <div className="mt-1 font-mono text-2xl font-bold text-ink">{stats.public_exams}</div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Tài liệu công khai
-            </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-slate-900 dark:text-slate-100">
+          <div className="rounded-xl border border-line bg-surface p-4">
+            <div className="text-xs font-medium text-ink-muted">Tài liệu công khai</div>
+            <div className="mt-1 font-mono text-2xl font-bold text-ink">
               {stats.public_documents}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Người dùng / Lượt thi
-            </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-slate-900 dark:text-slate-100">
+          <div className="rounded-xl border border-line bg-surface p-4">
+            <div className="text-xs font-medium text-ink-muted">Người dùng / Lượt thi</div>
+            <div className="mt-1 font-mono text-2xl font-bold text-ink">
               {stats.total_users} / {stats.total_attempts}
             </div>
           </div>
@@ -214,27 +202,27 @@ export default function ModerationPage() {
       )}
 
       {actionMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{actionMsg}</span>
         </div>
       )}
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       )}
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex items-center gap-2 border-b border-line">
         <button
           type="button"
           onClick={() => setTab('queue')}
           className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
             tab === 'queue'
-              ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
+              ? 'border-accent text-ink'
+              : 'border-transparent text-ink-muted hover:text-ink'
           }`}
         >
           <AlertTriangle className="h-4 w-4" />
@@ -246,8 +234,8 @@ export default function ModerationPage() {
             onClick={() => setTab('logs')}
             className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
               tab === 'logs'
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                ? 'border-accent text-ink'
+                : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
             <ClipboardList className="h-4 w-4" />
@@ -262,7 +250,7 @@ export default function ModerationPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as ReportStatus | '')}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+              className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
             >
               <option value="">Tất cả trạng thái</option>
               <option value="pending">Chờ xử lý</option>
@@ -274,7 +262,7 @@ export default function ModerationPage() {
             <select
               value={targetFilter}
               onChange={(e) => setTargetFilter(e.target.value as ReportTargetType | '')}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+              className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
             >
               <option value="">Tất cả đối tượng</option>
               {Object.entries(REPORT_TARGET_LABELS).map(([k, label]) => (
@@ -286,12 +274,12 @@ export default function ModerationPage() {
           </div>
 
           {loading ? (
-            <div className="flex items-center gap-2 py-8 text-sm text-slate-500">
+            <div className="flex items-center gap-2 py-8 text-sm text-ink-muted">
               <Loader2 className="h-4 w-4 animate-spin" />
               <span>Đang tải danh sách báo cáo...</span>
             </div>
           ) : reports.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+            <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-ink-muted">
               Không có báo cáo nào phù hợp bộ lọc.
             </div>
           ) : (
@@ -302,37 +290,35 @@ export default function ModerationPage() {
                 return (
                   <div
                     key={report.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                    className="rounded-2xl border border-line bg-surface p-4 shadow-sm"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                          <span className="rounded-md bg-subtle px-2 py-0.5 text-ink">
                             {REPORT_TARGET_LABELS[report.target_type]}
                           </span>
-                          <span className="rounded-md bg-red-50 px-2 py-0.5 text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                          <span className="rounded-md bg-red-50 px-2 py-0.5 text-red-700">
                             {report.reason_display}
                           </span>
-                          <span className="rounded-md bg-blue-50 px-2 py-0.5 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                          <span className="rounded-md bg-accent px-2 py-0.5 text-accent-ink">
                             {REPORT_STATUS_LABELS[report.status]}
                           </span>
                           {report.auto_hidden_triggered && (
-                            <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                            <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-800">
                               Đã tự ẩn
                             </span>
                           )}
-                          <span className="text-slate-400">Ưu tiên: {report.priority}</span>
+                          <span className="text-ink-muted">Ưu tiên: {report.priority}</span>
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                            {report.target_summary}
-                          </h3>
+                          <h3 className="text-sm font-semibold text-ink">{report.target_summary}</h3>
                           {href && (
                             <Link
                               href={href}
                               target="_blank"
-                              className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline dark:text-blue-400"
+                              className="inline-flex items-center gap-1 text-xs text-ink underline-offset-4 hover:underline"
                             >
                               <span>Xem</span>
                               <ExternalLink className="h-3 w-3" />
@@ -341,12 +327,10 @@ export default function ModerationPage() {
                         </div>
 
                         {report.description && (
-                          <p className="text-xs text-slate-600 dark:text-slate-300">
-                            {report.description}
-                          </p>
+                          <p className="text-xs text-ink-muted">{report.description}</p>
                         )}
 
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-ink-muted">
                           Người báo cáo: {report.reporter_email} •{' '}
                           {new Date(report.created_at).toLocaleString('vi-VN')}
                         </p>
@@ -357,7 +341,7 @@ export default function ModerationPage() {
                           <button
                             type="button"
                             onClick={() => openProcessModal(report, 'dismiss')}
-                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>Bác bỏ & Khôi phục</span>
@@ -380,9 +364,9 @@ export default function ModerationPage() {
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-300">
+            <thead className="border-b border-line bg-subtle text-ink-muted">
               <tr>
                 <th className="px-4 py-3">Thời gian</th>
                 <th className="px-4 py-3">Người thực hiện</th>
@@ -390,19 +374,15 @@ export default function ModerationPage() {
                 <th className="px-4 py-3">Đối tượng</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-line">
               {logs.map((log) => (
                 <tr key={log.id}>
-                  <td className="whitespace-nowrap px-4 py-3 text-slate-500">
+                  <td className="whitespace-nowrap px-4 py-3 text-ink-muted">
                     {new Date(log.created_at).toLocaleString('vi-VN')}
                   </td>
-                  <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">
-                    {log.actor_email}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-blue-700 dark:text-blue-400">
-                    {log.action}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                  <td className="px-4 py-3 font-medium text-ink">{log.actor_email}</td>
+                  <td className="px-4 py-3 font-mono text-ink">{log.action}</td>
+                  <td className="px-4 py-3 text-ink-muted">
                     {log.target_repr || `${log.target_type}:${log.target_id}`}
                   </td>
                 </tr>
@@ -415,13 +395,13 @@ export default function ModerationPage() {
       {/* Modal xử lý */}
       {selectedReport && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+          <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-5 shadow-xl">
+            <h3 className="text-base font-semibold text-ink">
               {decision === 'resolve'
                 ? 'Xác nhận vi phạm & Ẩn nội dung'
                 : 'Bác bỏ báo cáo & Khôi phục hiển thị'}
             </h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-ink-muted">
               Đối tượng: {selectedReport.target_summary} (
               {
                 REPORT_REASON_OPTIONS.find((r) => r.value === selectedReport.reason)?.label ||
@@ -434,13 +414,13 @@ export default function ModerationPage() {
               {decision === 'resolve' && (
                 <>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <label className="mb-1 block text-xs font-medium text-ink">
                       Cảnh cáo / Xử phạt người đăng (tùy chọn)
                     </label>
                     <select
                       value={warningSeverity}
                       onChange={(e) => setWarningSeverity(e.target.value as WarningSeverity | '')}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                      className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink"
                     >
                       <option value="">Chỉ ẩn nội dung (không cảnh cáo)</option>
                       {WARNING_SEVERITY_OPTIONS.map((opt) => (
@@ -453,7 +433,7 @@ export default function ModerationPage() {
 
                   {(warningSeverity === 'temp_ban' || warningSeverity === 'restrict_publish') && (
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      <label className="mb-1 block text-xs font-medium text-ink">
                         Số ngày hiệu lực
                       </label>
                       <input
@@ -462,7 +442,7 @@ export default function ModerationPage() {
                         max={365}
                         value={warningDays}
                         onChange={(e) => setWarningDays(Number(e.target.value) || 7)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                        className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink"
                       />
                     </div>
                   )}
@@ -470,15 +450,13 @@ export default function ModerationPage() {
               )}
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Ghi chú xử lý
-                </label>
+                <label className="mb-1 block text-xs font-medium text-ink">Ghi chú xử lý</label>
                 <textarea
                   rows={3}
                   value={resolutionNote}
                   onChange={(e) => setResolutionNote(e.target.value)}
                   placeholder="Lý do quyết định..."
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                  className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink"
                 />
               </div>
 
@@ -486,7 +464,7 @@ export default function ModerationPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedReport(null)}
-                  className="rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                  className="rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-ink hover:bg-subtle"
                 >
                   Hủy
                 </button>

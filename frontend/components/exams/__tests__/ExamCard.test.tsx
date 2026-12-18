@@ -38,7 +38,8 @@ describe('ExamCard', () => {
     expect(screen.getByText('40')).toBeInTheDocument()
     expect(screen.getByText('60p')).toBeInTheDocument()
     expect(screen.getByText('8.3')).toBeInTheDocument()
-    expect(screen.getByText('Thầy Nam')).toBeInTheDocument()
+    const authorLink = screen.getByRole('link', { name: 'Thầy Nam' })
+    expect(authorLink).toHaveAttribute('href', '/users/1')
 
     const link = screen.getByRole('link', { name: /Xem & Làm bài/i })
     expect(link).toHaveAttribute('href', '/exams/exam-uuid-1')

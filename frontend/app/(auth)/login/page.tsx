@@ -60,13 +60,13 @@ export default function LoginPage() {
 
   return (
     <div>
-      <h1 className="mb-2 text-2xl font-bold text-slate-900 dark:text-slate-100">Đăng nhập</h1>
-      <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
+      <h1 className="mb-2 text-2xl font-bold text-ink">Đăng nhập</h1>
+      <p className="mb-6 text-sm text-ink-muted">
         Chào mừng bạn quay lại DocShare.
       </p>
 
       {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
         </div>
       )}
@@ -75,7 +75,7 @@ export default function LoginPage() {
         <div>
           <label
             htmlFor="email"
-            className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200"
+            className="mb-1 block text-sm font-medium text-ink"
           >
             Email
           </label>
@@ -94,13 +94,13 @@ export default function LoginPage() {
           <div className="mb-1 flex items-center justify-between">
             <label
               htmlFor="password"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-200"
+              className="block text-sm font-medium text-ink"
             >
               Mật khẩu
             </label>
             <Link
               href="/forgot-password"
-              className="text-xs text-blue-700 hover:underline dark:text-blue-400"
+              className="text-xs text-ink underline-offset-4 hover:underline"
             >
               Quên mật khẩu?
             </Link>
@@ -119,23 +119,27 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          className="w-full rounded-lg bg-accent py-2.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50"
         >
           {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
         </button>
       </form>
 
-      <div className="my-5 flex items-center gap-3">
-        <div className="h-px flex-1 bg-gray-200" />
-        <span className="text-xs text-gray-400">hoặc</span>
-        <div className="h-px flex-1 bg-gray-200" />
-      </div>
+      {Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) && (
+        <>
+          <div className="my-5 flex items-center gap-3">
+            <div className="h-px flex-1 bg-gray-200" />
+            <span className="text-xs text-gray-400">hoặc</span>
+            <div className="h-px flex-1 bg-gray-200" />
+          </div>
 
-      <GoogleLoginButton onSuccess={handleGoogleSuccess} onError={setError} />
+          <GoogleLoginButton onSuccess={handleGoogleSuccess} onError={setError} />
+        </>
+      )}
 
       <p className="mt-6 text-center text-sm text-gray-600">
         Chưa có tài khoản?{' '}
-        <Link href="/register" className="font-semibold text-blue-600 hover:underline">
+        <Link href="/register" className="font-semibold text-ink underline underline-offset-4">
           Đăng ký ngay
         </Link>
       </p>

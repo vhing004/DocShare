@@ -37,9 +37,10 @@ describe('DocumentCard', () => {
 
     const titleLink = screen.getByRole('link', { name: sampleDocument.title })
     expect(titleLink).toHaveAttribute('href', '/documents/42')
+    const authorLink = screen.getByRole('link', { name: 'Cô Lan Toán' })
+    expect(authorLink).toHaveAttribute('href', '/users/1')
     expect(screen.getByText('Toán')).toBeInTheDocument()
     expect(screen.getByText('Lớp 12')).toBeInTheDocument()
-    expect(screen.getByText('Cô Lan Toán')).toBeInTheDocument()
     expect(screen.getByText('1.5 MB')).toBeInTheDocument()
     expect(screen.getByText('6 trang')).toBeInTheDocument()
     expect(screen.getByText('120')).toBeInTheDocument()

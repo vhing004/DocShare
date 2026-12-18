@@ -17,6 +17,7 @@ import {
   User,
 } from 'lucide-react'
 import {
+  MIME_DOCX,
   MIME_PDF,
   getDocument,
   getDownloadUrl,
@@ -34,9 +35,22 @@ const PDFViewer = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex min-h-[360px] items-center justify-center rounded-2xl border border-gray-200 bg-white text-sm text-gray-500">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+      <div className="flex min-h-[360px] items-center justify-center rounded-2xl border border-line bg-surface text-sm text-ink-muted">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin text-ink" />
         Đang khởi tạo trình xem PDF...
+      </div>
+    ),
+  }
+)
+
+const DocxViewer = dynamic(
+  () => import('@/components/documents/DocxViewer').then((mod) => mod.DocxViewer),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[360px] items-center justify-center rounded-2xl border border-line bg-surface text-sm text-ink-muted">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin text-ink" />
+        Đang khởi tạo trình xem Word...
       </div>
     ),
   }
@@ -106,8 +120,8 @@ export default function DocumentDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 py-12 text-sm text-gray-500">
-        <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+      <div className="flex items-center gap-2 py-12 text-sm text-ink-muted">
+        <Loader2 className="h-4 w-4 animate-spin text-ink" />
         <span>Đang tải chi tiết tài liệu...</span>
       </div>
     )
@@ -115,12 +129,12 @@ export default function DocumentDetailPage() {
 
   if (error || !doc) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-gray-200 bg-white p-8 text-center">
-        <h1 className="text-lg font-semibold text-gray-900">Không thể truy cập tài liệu</h1>
-        <p className="mt-2 text-sm text-gray-600">{error || 'Tài liệu không tồn tại.'}</p>
+      <div className="mx-auto max-w-lg rounded-2xl border border-line bg-surface p-8 text-center">
+        <h1 className="text-lg font-semibold text-ink">Không thể truy cập tài liệu</h1>
+        <p className="mt-2 text-sm text-ink-muted">{error || 'Tài liệu không tồn tại.'}</p>
         <Link
           href="/documents"
-          className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Quay lại kho tài liệu</span>
@@ -130,41 +144,42 @@ export default function DocumentDetailPage() {
   }
 
   const isPdf = doc.mime_type === MIME_PDF
+  const isDocx = doc.mime_type === MIME_DOCX
 
   return (
     <div className="space-y-6">
       <div>
         <Link
           href="/documents"
-          className="mb-3 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800"
+          className="mb-3 inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Kho tài liệu</span>
         </Link>
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-6">
+        <div className="rounded-2xl border border-line bg-surface p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                <span className="rounded-md bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-ink">
                   {getSubjectLabel(doc.subject)}
                 </span>
-                <span className="rounded-md bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
+                <span className="rounded-md bg-subtle px-2.5 py-0.5 text-xs font-medium text-ink">
                   {getGradeLabel(doc.grade)}
                 </span>
-                <span className="rounded-md bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
+                <span className="rounded-md border border-line bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink-muted">
                   {getVisibilityLabel(doc.visibility)}
                 </span>
               </div>
-              <h1 className="text-2xl font-bold text-gray-900">{doc.title}</h1>
-              {doc.description && <p className="text-sm text-gray-600">{doc.description}</p>}
+              <h1 className="text-2xl font-bold text-ink">{doc.title}</h1>
+              {doc.description && <p className="text-sm text-ink-muted">{doc.description}</p>}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               {doc.is_owner && (
                 <Link
                   href={`/documents/${doc.id}/edit`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-subtle"
                 >
                   <Edit className="h-4 w-4" />
                   <span>Chỉnh sửa</span>
@@ -181,7 +196,7 @@ export default function DocumentDetailPage() {
                 type="button"
                 onClick={handleDownload}
                 disabled={downloading}
-                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-50"
               >
                 <Download className="h-4 w-4" />
                 <span>{downloading ? 'Đang tạo liên kết...' : 'Tải xuống'}</span>
@@ -189,11 +204,14 @@ export default function DocumentDetailPage() {
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-gray-100 pt-4 text-xs text-gray-500">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-4 text-xs text-ink-muted">
+            <Link
+              href={`/users/${doc.owner.id}`}
+              className="inline-flex items-center gap-1.5 font-medium text-ink-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
+            >
               <User className="h-3.5 w-3.5" />
-              {doc.owner.display_name || 'Thành viên'}
-            </span>
+              <span>{doc.owner.display_name || 'Thành viên'}</span>
+            </Link>
             <span className="inline-flex items-center gap-1.5">
               <FileText className="h-3.5 w-3.5" />
               {doc.original_filename} ({formatFileSize(doc.file_size)})
@@ -217,48 +235,49 @@ export default function DocumentDetailPage() {
 
       {isPdf ? (
         <PDFViewer url={doc.view_url} title={doc.title} />
+      ) : isDocx ? (
+        <DocxViewer url={doc.view_url} title={doc.title} onDownload={handleDownload} />
       ) : (
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
-          <FileText className="mx-auto mb-3 h-10 w-10 text-blue-600" />
-          <h2 className="text-base font-semibold text-gray-900">Tài liệu định dạng DOCX</h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Xem trước trực tiếp file DOCX sẽ được hỗ trợ ở giai đoạn tiếp theo. Bạn có thể tải file
-            về máy để xem đầy đủ.
+        <div className="rounded-2xl border border-line bg-surface p-8 text-center">
+          <FileText className="mx-auto mb-3 h-10 w-10 text-ink" />
+          <h2 className="text-base font-semibold text-ink">Không hỗ trợ xem trước trực tiếp</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Bạn có thể tải tài liệu về máy để xem đầy đủ nội dung.
           </p>
           <button
             type="button"
             onClick={handleDownload}
             disabled={downloading}
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
-            <span>Tải xuống DOCX</span>
+            <span>Tải xuống</span>
           </button>
         </div>
       )}
 
       {versions.length > 0 && (
-        <section className="rounded-2xl border border-gray-200 bg-white p-6">
-          <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-gray-900">
-            <History className="h-4 w-4 text-gray-500" />
+        <section className="rounded-2xl border border-line bg-surface p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-ink">
+            <History className="h-4 w-4 text-ink-muted" />
             <span>Lịch sử phiên bản ({versions.length})</span>
           </h2>
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-line">
             {versions.map((ver) => (
               <div
                 key={ver.id}
                 className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
               >
                 <div>
-                  <span className="font-medium text-gray-900">Phiên bản v{ver.version_number}</span>
-                  <span className="ml-2 text-xs text-gray-500">
+                  <span className="font-medium text-ink">Phiên bản v{ver.version_number}</span>
+                  <span className="ml-2 text-xs text-ink-muted">
                     ({ver.original_filename} · {formatFileSize(ver.file_size)})
                   </span>
                   {ver.change_note && (
-                    <p className="mt-0.5 text-xs text-gray-600">{ver.change_note}</p>
+                    <p className="mt-0.5 text-xs text-ink-muted">{ver.change_note}</p>
                   )}
                 </div>
-                <span className="text-xs text-gray-400">{formatDateTime(ver.created_at)}</span>
+                <span className="text-xs text-ink-muted">{formatDateTime(ver.created_at)}</span>
               </div>
             ))}
           </div>

@@ -19,7 +19,6 @@ import {
   X,
 } from 'lucide-react'
 import { useAuth } from '@/components/auth/AuthProvider'
-import { ThemeToggle } from '@/components/theme/ThemeToggle'
 import { resendVerificationEmail } from '@/lib/auth'
 import { useEffect, useRef, useState } from 'react'
 
@@ -63,26 +62,28 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
+      <header className="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
           <div className="flex items-center gap-6">
             <Link
               href="/"
-              className="flex items-center gap-2 text-xl font-bold tracking-tight text-blue-700 dark:text-blue-400"
+              className="flex items-center gap-2 text-xl font-bold tracking-tight text-ink"
             >
-              <BookOpen className="h-6 w-6" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-ink">
+                <BookOpen className="h-4 w-4" />
+              </span>
               <span>DocShare</span>
             </Link>
             <Link
               href="/exams"
-              className="hidden items-center gap-1.5 text-sm font-medium text-slate-700 transition hover:text-blue-700 dark:text-slate-300 dark:hover:text-blue-400 sm:inline-flex"
+              className="hidden items-center gap-1.5 text-sm font-medium text-ink-muted transition hover:text-ink sm:inline-flex"
             >
               <GraduationCap className="h-4 w-4" />
               <span>Thư viện đề</span>
             </Link>
             <Link
               href="/documents"
-              className="hidden items-center gap-1.5 text-sm font-medium text-slate-700 transition hover:text-blue-700 dark:text-slate-300 dark:hover:text-blue-400 sm:inline-flex"
+              className="hidden items-center gap-1.5 text-sm font-medium text-ink-muted transition hover:text-ink sm:inline-flex"
             >
               <FolderOpen className="h-4 w-4" />
               <span>Kho tài liệu</span>
@@ -90,15 +91,13 @@ export function Navbar() {
           </div>
 
           <nav className="flex items-center gap-2.5">
-            <ThemeToggle />
-
             {isLoading ? (
-              <span className="text-sm text-slate-400">Đang tải...</span>
+              <span className="text-sm text-ink-muted">Đang tải...</span>
             ) : user ? (
               <>
                 <Link
                   href="/documents/upload"
-                  className="hidden items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 sm:inline-flex"
+                  className="hidden items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink transition hover:bg-accent-hover sm:inline-flex"
                 >
                   <Upload className="h-4 w-4" />
                   <span>Tải lên</span>
@@ -110,45 +109,45 @@ export function Navbar() {
                     onClick={() => setAccountMenuOpen((prev) => !prev)}
                     aria-expanded={accountMenuOpen}
                     aria-haspopup="menu"
-                    className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                    className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-subtle"
                   >
-                    <UserIcon className="h-4 w-4 text-blue-700 dark:text-blue-400" />
+                    <UserIcon className="h-4 w-4 text-ink" />
                     <span className="max-w-[140px] truncate">
                       {user.display_name || user.username}
                     </span>
-                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                    <ChevronDown className="h-3.5 w-3.5 text-ink-muted" />
                   </button>
 
                   {accountMenuOpen && (
                     <div
                       role="menu"
-                      className="absolute right-0 top-full z-30 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+                      className="absolute right-0 top-full z-30 mt-2 w-56 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-lg"
                     >
                       <Link
                         href="/exams/mine"
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-subtle"
                       >
-                        <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                        <FileText className="h-4 w-4 text-ink-muted" />
                         <span>Đề thi của tôi</span>
                       </Link>
                       <Link
                         href="/documents/mine"
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-subtle"
                       >
-                        <FolderOpen className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                        <FolderOpen className="h-4 w-4 text-ink-muted" />
                         <span>Tài liệu của tôi</span>
                       </Link>
                       <Link
                         href="/attempts/history"
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-subtle"
                       >
-                        <History className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                        <History className="h-4 w-4 text-ink-muted" />
                         <span>Lịch sử làm bài</span>
                       </Link>
                       {user.role === 'admin' && (
@@ -156,9 +155,9 @@ export function Navbar() {
                           href="/admin"
                           role="menuitem"
                           onClick={() => setAccountMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                          className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-subtle"
                         >
-                          <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                          <ShieldCheck className="h-4 w-4 text-amber-600" />
                           <span>Admin Portal</span>
                         </Link>
                       )}
@@ -167,41 +166,41 @@ export function Navbar() {
                           href="/moderation"
                           role="menuitem"
                           onClick={() => setAccountMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                          className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-subtle"
                         >
-                          <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                          <ShieldCheck className="h-4 w-4 text-amber-600" />
                           <span>Kiểm duyệt</span>
                         </Link>
                       )}
 
-                      <div className="my-1.5 border-t border-slate-100 dark:border-slate-800" />
+                      <div className="my-1.5 border-t border-line" />
 
                       <Link
                         href="/profile"
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-subtle"
                       >
-                        <UserIcon className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                        <UserIcon className="h-4 w-4 text-ink-muted" />
                         <span>Hồ sơ cá nhân</span>
                       </Link>
                       <Link
                         href="/settings"
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-subtle"
                       >
-                        <Settings className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                        <Settings className="h-4 w-4 text-ink-muted" />
                         <span>Cài đặt tài khoản</span>
                       </Link>
 
-                      <div className="my-1.5 border-t border-slate-100 dark:border-slate-800" />
+                      <div className="my-1.5 border-t border-line" />
 
                       <button
                         type="button"
                         role="menuitem"
                         onClick={handleLogout}
-                        className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                        className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
                       >
                         <LogOut className="h-4 w-4" />
                         <span>Đăng xuất</span>
@@ -214,13 +213,13 @@ export function Navbar() {
               <>
                 <Link
                   href="/login"
-                  className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="rounded-lg px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-subtle"
                 >
                   Đăng nhập
                 </Link>
                 <Link
                   href="/register"
-                  className="rounded-lg bg-blue-700 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+                  className="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-accent-ink transition hover:bg-accent-hover"
                 >
                   Đăng ký
                 </Link>
@@ -231,7 +230,7 @@ export function Navbar() {
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 sm:hidden"
+              className="rounded-lg p-2 text-ink-muted hover:bg-subtle hover:text-ink sm:hidden"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -239,12 +238,12 @@ export function Navbar() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-slate-100 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-950 sm:hidden">
-            <div className="flex flex-col gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+          <div className="border-t border-line bg-surface px-4 py-3 sm:hidden">
+            <div className="flex flex-col gap-1.5 text-sm font-medium text-ink">
               <Link
                 href="/exams"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-subtle"
               >
                 <GraduationCap className="h-4 w-4" />
                 <span>Thư viện đề</span>
@@ -252,7 +251,7 @@ export function Navbar() {
               <Link
                 href="/documents"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-subtle"
               >
                 <FolderOpen className="h-4 w-4" />
                 <span>Kho tài liệu</span>
@@ -262,7 +261,7 @@ export function Navbar() {
                   <Link
                     href="/exams/mine"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-subtle"
                   >
                     <FileText className="h-4 w-4" />
                     <span>Đề thi của tôi</span>
@@ -270,7 +269,7 @@ export function Navbar() {
                   <Link
                     href="/documents/mine"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-subtle"
                   >
                     <FolderOpen className="h-4 w-4" />
                     <span>Tài liệu của tôi</span>
@@ -278,7 +277,7 @@ export function Navbar() {
                   <Link
                     href="/attempts/history"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-subtle"
                   >
                     <History className="h-4 w-4" />
                     <span>Lịch sử làm bài</span>
@@ -286,7 +285,7 @@ export function Navbar() {
                   <Link
                     href="/documents/upload"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
+                    className="flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-accent-ink"
                   >
                     <Upload className="h-4 w-4" />
                     <span>Tải lên tài liệu</span>
@@ -299,7 +298,7 @@ export function Navbar() {
       </header>
 
       {user && !user.is_email_verified && (
-        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
@@ -309,9 +308,7 @@ export function Navbar() {
               </span>
             </div>
             <div className="flex items-center gap-2">
-              {resendMsg && (
-                <span className="text-xs text-amber-900 dark:text-amber-200">{resendMsg}</span>
-              )}
+              {resendMsg && <span className="text-xs text-amber-900">{resendMsg}</span>}
               <button
                 type="button"
                 onClick={handleResend}

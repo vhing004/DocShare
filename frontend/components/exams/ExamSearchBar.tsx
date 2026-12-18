@@ -121,7 +121,7 @@ export function ExamSearchBar({
     <div ref={containerRef} className="space-y-2">
       <form onSubmit={handleFormSubmit} className="relative flex gap-2">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
           <input
             type="text"
             value={input}
@@ -129,24 +129,24 @@ export function ExamSearchBar({
             onChange={(e) => setInput(e.target.value)}
             placeholder="Tìm đề thi không dấu, viết tắt (thpt qg) hoặc dán một đoạn câu hỏi..."
             aria-label="Tìm kiếm đề thi"
-            className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-9 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-400 dark:focus:ring-blue-900/40"
+            className="w-full rounded-xl border border-line bg-surface py-2.5 pl-10 pr-9 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-ink/10"
           />
           {input && (
             <button
               type="button"
               onClick={handleClear}
               aria-label="Xóa từ khóa"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink-muted hover:bg-subtle hover:text-ink"
             >
               <X className="h-4 w-4" />
             </button>
           )}
 
           {showDropdown && (
-            <div className="absolute left-0 right-0 top-full z-20 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
+            <div className="absolute left-0 right-0 top-full z-20 mt-1.5 overflow-hidden rounded-xl border border-line bg-surface shadow-lg">
               {suggestions.length > 0 ? (
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                  <div className="bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">
+                <div className="divide-y divide-line">
+                  <div className="bg-subtle px-3 py-1.5 text-[11px] font-semibold text-ink-muted">
                     Đề thi gợi ý
                   </div>
                   {suggestions.map((item) => (
@@ -154,12 +154,10 @@ export function ExamSearchBar({
                       key={item.id}
                       href={`/exams/${item.id}`}
                       onClick={() => setFocused(false)}
-                      className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm hover:bg-blue-50 dark:hover:bg-slate-800"
+                      className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm hover:bg-subtle"
                     >
-                      <span className="truncate font-medium text-slate-800 dark:text-slate-100">
-                        {item.title}
-                      </span>
-                      <span className="shrink-0 text-xs text-slate-400 dark:text-slate-400">
+                      <span className="truncate font-medium text-ink">{item.title}</span>
+                      <span className="shrink-0 text-xs text-ink-muted">
                         {SUBJECT_LABELS[item.subject] || item.subject} ·{' '}
                         {GRADE_LABELS[item.grade] || item.grade} · {item.question_count} câu
                       </span>
@@ -168,7 +166,7 @@ export function ExamSearchBar({
                 </div>
               ) : (
                 <div>
-                  <div className="bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">
+                  <div className="bg-subtle px-3 py-1.5 text-[11px] font-semibold text-ink-muted">
                     Tìm kiếm gần đây
                   </div>
                   {history.map((term) => (
@@ -179,9 +177,9 @@ export function ExamSearchBar({
                         setInput(term)
                         triggerSubmit(term)
                       }}
-                      className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                      className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-ink hover:bg-subtle"
                     >
-                      <History className="h-3.5 w-3.5 text-slate-400" />
+                      <History className="h-3.5 w-3.5 text-ink-muted" />
                       <span className="truncate">{term}</span>
                     </button>
                   ))}
@@ -193,18 +191,18 @@ export function ExamSearchBar({
 
         <button
           type="submit"
-          className="rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+          className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover"
         >
           Tìm kiếm
         </button>
       </form>
 
-      <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+      <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-muted">
         <input
           type="checkbox"
           checked={inQuestions}
           onChange={(e) => onInQuestionsChange(e.target.checked)}
-          className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-800"
+          className="h-3.5 w-3.5 rounded border-line accent-[#010002]"
         />
         <span>Tìm cả trong nội dung câu hỏi (khi từ khóa từ 8 ký tự trở lên)</span>
       </label>

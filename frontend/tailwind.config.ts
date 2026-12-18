@@ -6,20 +6,19 @@ const config: Config = {
     './components/**/*.{js,ts,jsx,tsx,mdx}',
     './app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
-  darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        // Màu chủ đạo (Cobalt Ink)
+        // Màu chủ đạo kết hợp #010002 & #fefcfa
         primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          900: '#1e3a8a',
+          50: '#fefcfa',
+          100: '#f4f0ea',
+          200: '#e6e0d8',
+          400: '#78716c',
+          500: '#57534e',
+          600: '#010002',
+          700: '#010002',
+          900: '#010002',
         },
         // Màu trạng thái tin cậy câu hỏi
         trust: {
@@ -27,13 +26,16 @@ const config: Config = {
           yellow: '#ca8a04',
           red: '#dc2626',
         },
-        // Semantic tokens cho Light & Dark Mode
+        // Semantic tokens cho hệ màu #fefcfa & #010002
         canvas: 'var(--bg-canvas)',
         surface: 'var(--bg-surface)',
         subtle: 'var(--bg-subtle)',
         ink: 'var(--text-primary)',
         'ink-muted': 'var(--text-secondary)',
         line: 'var(--border-subtle)',
+        accent: 'var(--accent)',
+        'accent-ink': 'var(--accent-ink)',
+        'accent-hover': 'var(--accent-hover)',
       },
       fontFamily: {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],

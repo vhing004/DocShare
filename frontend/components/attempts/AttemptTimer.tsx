@@ -37,8 +37,8 @@ export function AttemptTimer({ expiresAt, onExpire }: AttemptTimerProps) {
     <div
       className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 font-mono text-sm font-bold tabular-nums ${
         isLowTime
-          ? 'animate-pulse border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300'
-          : 'border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+          ? 'animate-pulse border-red-300 bg-red-50 text-red-700'
+          : 'border-line bg-subtle text-ink'
       }`}
       aria-label="Thời gian còn lại"
     >

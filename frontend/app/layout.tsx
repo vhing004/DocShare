@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { Be_Vietnam_Pro, JetBrains_Mono } from 'next/font/google'
 import { AuthProvider } from '@/components/auth/AuthProvider'
-import { ThemeProvider } from '@/components/theme/ThemeProvider'
 import './globals.css'
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -28,17 +27,6 @@ export const metadata: Metadata = {
   keywords: ['luyện thi', 'trắc nghiệm', 'đề thi', 'tài liệu học tập', 'AI giải thích'],
 }
 
-const ANTI_FOUC_SCRIPT = `
-(function() {
-  try {
-    var saved = localStorage.getItem('docshare_theme');
-    var isDark = saved === 'dark' || ((!saved || saved === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    if (isDark) document.documentElement.classList.add('dark');
-    else document.documentElement.classList.remove('dark');
-  } catch (e) {}
-})();
-`
-
 export default function RootLayout({
   children,
 }: {
@@ -48,15 +36,9 @@ export default function RootLayout({
     <html
       lang="vi"
       className={`${beVietnamPro.variable} ${jetBrainsMono.variable}`}
-      suppressHydrationWarning
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: ANTI_FOUC_SCRIPT }} />
-      </head>
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
-        <ThemeProvider>
-          <AuthProvider>{children}</AuthProvider>
-        </ThemeProvider>
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   )

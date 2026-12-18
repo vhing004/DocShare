@@ -105,27 +105,25 @@ export function PublishExamModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-surface p-6 shadow-xl dark:border-slate-800">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-xl">
+        <div className="flex items-center justify-between border-b border-line pb-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              Cấu hình &amp; Xuất bản đề thi
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <h2 className="text-lg font-bold text-ink">Cấu hình &amp; Xuất bản đề thi</h2>
+            <p className="mt-0.5 text-xs text-ink-muted">
               Kiểm tra điều kiện chất lượng và chọn chế độ hiển thị trước khi xuất bản.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="rounded-lg p-1.5 text-ink-muted hover:bg-subtle hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Checklist điều kiện */}
-        <div className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-subtle p-4 text-xs dark:border-slate-800 dark:text-slate-200">
+        <div className="mt-4 space-y-2 rounded-xl border border-line bg-subtle p-4 text-xs text-ink">
           <div className="flex items-center gap-2">
             {activeQuestions.length > 0 ? (
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -304,16 +302,18 @@ export function PublishExamModal({
                     aria-pressed={active}
                     className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
                       active
-                        ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600 dark:border-blue-500 dark:bg-blue-950/60 dark:text-blue-100 dark:ring-blue-500'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                        ? 'border-accent bg-accent text-accent-ink ring-1 ring-accent'
+                        : 'border-line bg-surface text-ink hover:bg-subtle'
                     }`}
                   >
                     <Icon
-                      className={`mt-0.5 h-4 w-4 shrink-0 ${active ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`}
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${active ? 'text-accent-ink' : 'text-ink-muted'}`}
                     />
                     <div>
                       <div className="text-xs font-semibold">{opt.label}</div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">{opt.desc}</div>
+                      <div className={`text-[11px] ${active ? 'text-accent-ink/75' : 'text-ink-muted'}`}>
+                        {opt.desc}
+                      </div>
                     </div>
                   </button>
                 )
@@ -362,7 +362,7 @@ export function PublishExamModal({
             <button
               type="submit"
               disabled={!canSubmit}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>Xuất bản đề thi</span>

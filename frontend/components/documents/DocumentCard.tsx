@@ -41,32 +41,30 @@ export function DocumentCard({ document, showVisibility = false, actions }: Docu
   const isPdf = document.mime_type === MIME_PDF
 
   return (
-    <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-surface p-5 transition-shadow hover:shadow-sm dark:border-slate-800">
+    <article className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5 transition-shadow hover:shadow-sm">
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                isPdf
-                  ? 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400'
-                  : 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400'
+                isPdf ? 'bg-red-50 text-red-600' : 'bg-subtle text-ink'
               }`}
             >
               {isPdf ? <FileText className="h-5 w-5" /> : <FileSpreadsheet className="h-5 w-5" />}
             </div>
             <div className="min-w-0">
               <div className="mb-1 flex flex-wrap items-center gap-1.5">
-                <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">
+                <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-medium text-accent-ink">
                   {getSubjectLabel(document.subject)}
                 </span>
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                <span className="rounded-md bg-subtle px-2 py-0.5 text-xs font-medium text-ink">
                   {getGradeLabel(document.grade)}
                 </span>
                 {showVisibility && <VisibilityBadge visibility={document.visibility} />}
               </div>
               <Link
                 href={`/documents/${document.id}`}
-                className="block truncate text-base font-semibold text-slate-900 hover:text-blue-700 dark:text-slate-100 dark:hover:text-blue-400"
+                className="block truncate text-base font-semibold text-ink underline-offset-4 hover:underline"
               >
                 {document.title}
               </Link>
@@ -75,17 +73,20 @@ export function DocumentCard({ document, showVisibility = false, actions }: Docu
         </div>
 
         {document.description && (
-          <p className="line-clamp-2 text-sm text-slate-600 dark:text-slate-400">
-            {document.description}
-          </p>
+          <p className="line-clamp-2 text-sm text-ink-muted">{document.description}</p>
         )}
       </div>
 
-      <div className="mt-4 space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <div className="mt-4 space-y-3 border-t border-line pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
           <div className="flex items-center gap-1.5">
             <User className="h-3.5 w-3.5" />
-            <span>{document.owner.display_name || 'Thành viên'}</span>
+            <Link
+              href={`/users/${document.owner.id}`}
+              className="font-medium text-ink underline-offset-4 hover:underline"
+            >
+              {document.owner.display_name || 'Thành viên'}
+            </Link>
             <span>·</span>
             <span>{formatRelativeTime(document.created_at)}</span>
           </div>

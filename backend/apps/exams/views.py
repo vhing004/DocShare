@@ -64,6 +64,16 @@ class ExamLibraryListView(generics.ListAPIView):
         params = self.request.query_params
         qs = _public_exams_base_queryset()
 
+        owner_raw = params.get("owner")
+        if owner_raw is not None and owner_raw != "":
+            try:
+                owner_id = int(owner_raw)
+            except (TypeError, ValueError):
+                return qs.none()
+            if owner_id <= 0:
+                return qs.none()
+            qs = qs.filter(owner_id=owner_id)
+
         subject = params.get("subject", "").strip()
         if subject:
             qs = qs.filter(subject=subject)

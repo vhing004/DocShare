@@ -1,5 +1,7 @@
+import hashlib
 import logging
 
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import F, Max, Q
 from django.shortcuts import get_object_or_404
@@ -56,6 +58,22 @@ def _get_client_ip(request) -> str | None:
     return request.META.get("REMOTE_ADDR")
 
 
+DOCUMENT_VIEW_DEDUP_TTL_SECONDS = 60
+
+
+def _should_record_document_view(document_id: int, request) -> bool:
+    """Chống đếm trùng lượt xem khi tải lại liên tiếp hoặc React Strict Mode double-fetch."""
+    if request.user and request.user.is_authenticated:
+        viewer_key = f"user:{request.user.id}"
+    else:
+        ip = _get_client_ip(request) or "unknown"
+        ua = request.META.get("HTTP_USER_AGENT", "")
+        digest = hashlib.sha256(f"{ip}|{ua}".encode()).hexdigest()[:16]
+        viewer_key = f"anon:{digest}"
+    cache_key = f"doc:view:{document_id}:{viewer_key}"
+    return bool(cache.add(cache_key, 1, timeout=DOCUMENT_VIEW_DEDUP_TTL_SECONDS))
+
+
 def _record_file_access(document: Document, request, access_type: str) -> None:
     """Ghi nhận lượt xem hoặc tải về vào bảng FileAccess."""
     user = request.user if request.user and request.user.is_authenticated else None
@@ -69,7 +87,17 @@ def _record_file_access(document: Document, request, access_type: str) -> None:
 
 
 def _apply_document_filters(queryset, params):
-    """Áp dụng các bộ lọc subject, grade, search dùng chung cho danh sách tài liệu."""
+    """Áp dụng các bộ lọc owner, subject, grade, search dùng chung cho danh sách tài liệu."""
+    owner = params.get("owner")
+    if owner is not None and owner != "":
+        try:
+            owner_id = int(owner)
+        except (TypeError, ValueError):
+            return queryset.none()
+        if owner_id <= 0:
+            return queryset.none()
+        queryset = queryset.filter(owner_id=owner_id)
+
     subject = params.get("subject")
     if subject:
         queryset = queryset.filter(subject=subject)
@@ -209,9 +237,10 @@ class DocumentDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
-        Document.objects.filter(pk=instance.pk).update(view_count=F("view_count") + 1)
-        instance.refresh_from_db(fields=["view_count"])
-        _record_file_access(instance, request, AccessType.VIEW)
+        if _should_record_document_view(instance.pk, request):
+            Document.objects.filter(pk=instance.pk).update(view_count=F("view_count") + 1)
+            instance.refresh_from_db(fields=["view_count"])
+            _record_file_access(instance, request, AccessType.VIEW)
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
 

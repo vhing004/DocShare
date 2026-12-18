@@ -476,6 +476,7 @@ export interface AttemptResult {
 export type ExamSortOption = 'newest' | 'popular' | 'top_rated' | 'relevance'
 
 export interface ExamLibraryParams {
+  owner?: number | string
   q?: string
   subject?: DocumentSubject | ''
   grade?: DocumentGrade | ''

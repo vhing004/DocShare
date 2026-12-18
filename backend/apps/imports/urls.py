@@ -20,7 +20,6 @@ urlpatterns = [
         name="import-preview-html",
     ),
     path("<uuid:pk>/publish/", ImportSessionPublishView.as_view(), name="import-publish"),
-    path("<uuid:pk>/publish/", ImportSessionPublishView.as_view(), name="import-publish"),
     path("<uuid:pk>/questions/", ImportSessionQuestionsView.as_view(), name="import-questions"),
     path(
         "<uuid:pk>/questions/reorder/",

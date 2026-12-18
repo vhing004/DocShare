@@ -3,11 +3,18 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from apps.documents.models import Document, DocumentVersion, DocumentVisibility
+from apps.documents.models import (
+    AccessType,
+    Document,
+    DocumentVersion,
+    DocumentVisibility,
+    FileAccess,
+)
 from apps.documents.services import MIME_PDF
 
 User = get_user_model()
@@ -134,6 +141,46 @@ class TestDocumentListView:
         for doc in resp.data["results"]:
             assert doc["subject"] == "math"
 
+    def test_filter_by_owner_only_returns_public_of_author(
+        self, api_client, users, public_doc, private_doc
+    ):
+        owner, other, _ = users
+        link_only_doc = Document.objects.create(
+            owner=owner,
+            title="Chỉ có liên kết",
+            visibility=DocumentVisibility.LINK_ONLY,
+            file_path=f"{owner.id}/link.pdf",
+            original_filename="link.pdf",
+            file_size=1024,
+            mime_type=MIME_PDF,
+            sha256_hash="f" * 64,
+        )
+        other_public_doc = Document.objects.create(
+            owner=other,
+            title="Công khai của tác giả khác",
+            visibility=DocumentVisibility.PUBLIC,
+            file_path=f"{other.id}/other.pdf",
+            original_filename="other.pdf",
+            file_size=1024,
+            mime_type=MIME_PDF,
+            sha256_hash="1" * 64,
+        )
+
+        resp = api_client.get(UPLOAD_URL, {"owner": owner.id})
+        assert resp.status_code == status.HTTP_200_OK
+        ids = [d["id"] for d in resp.data["results"]]
+        assert public_doc.id in ids
+        assert private_doc.id not in ids
+        assert link_only_doc.id not in ids
+        assert other_public_doc.id not in ids
+
+    def test_filter_by_invalid_owner_returns_empty(self, api_client, public_doc):
+        for bad_owner in ("abc", "0", "-5"):
+            resp = api_client.get(UPLOAD_URL, {"owner": bad_owner})
+            assert resp.status_code == status.HTTP_200_OK
+            assert resp.data["count"] == 0
+            assert resp.data["results"] == []
+
 
 @pytest.mark.django_db
 class TestDocumentUploadView:
@@ -231,9 +278,31 @@ class TestDocumentDetailView:
 
     @patch("apps.documents.views.StorageService.get_presigned_url", return_value=SIGNED_URL)
     def test_view_increments_view_count(self, mock_presign, api_client, public_doc):
+        cache.clear()
         api_client.get(f"/api/documents/{public_doc.id}/")
         public_doc.refresh_from_db()
         assert public_doc.view_count == 1
+
+    @patch("apps.documents.views.StorageService.get_presigned_url", return_value=SIGNED_URL)
+    def test_view_deduplicates_repeated_requests_for_anonymous_and_user(
+        self, mock_presign, api_client, users, public_doc
+    ):
+        cache.clear()
+        # Khách mở 2 lần liên tiếp -> chỉ tính 1 lượt xem và 1 FileAccess
+        api_client.get(f"/api/documents/{public_doc.id}/")
+        api_client.get(f"/api/documents/{public_doc.id}/")
+        public_doc.refresh_from_db()
+        assert public_doc.view_count == 1
+        assert FileAccess.objects.filter(document=public_doc, access_type=AccessType.VIEW).count() == 1
+
+        # Người dùng đăng nhập mở 2 lần liên tiếp -> tính thêm 1 lượt xem
+        _, other, _ = users
+        api_client.force_authenticate(user=other)
+        api_client.get(f"/api/documents/{public_doc.id}/")
+        api_client.get(f"/api/documents/{public_doc.id}/")
+        public_doc.refresh_from_db()
+        assert public_doc.view_count == 2
+        assert FileAccess.objects.filter(document=public_doc, access_type=AccessType.VIEW).count() == 2
 
     def test_update_by_owner_succeeds(self, api_client, users, private_doc):
         owner = users[0]

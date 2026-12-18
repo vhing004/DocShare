@@ -89,6 +89,7 @@ export function getVisibilityLabel(visibility: string): string {
 // PAYLOAD & QUERY PARAMS
 // ==============================================================================
 export interface ListDocumentsParams {
+  owner?: number | string
   subject?: DocumentSubject | ''
   grade?: DocumentGrade | ''
   search?: string
