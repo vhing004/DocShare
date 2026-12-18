@@ -104,7 +104,8 @@ def test_publish_import_session_blocks_public_with_red_questions_and_succeeds_af
     assert ok_res.status_code == status.HTTP_201_CREATED
     assert ok_res.data["title"] == "Đề thi thử Vật lý 12"
     assert ok_res.data["question_count"] == 1
-    assert ok_res.data["visibility"] == DocumentVisibility.PUBLIC
+    assert ok_res.data["visibility"] == DocumentVisibility.PRIVATE
+    assert ok_res.data["review_status"] == "pending_review"
 
     session.refresh_from_db()
     assert session.published_exam_id is not None

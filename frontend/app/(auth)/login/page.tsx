@@ -9,8 +9,7 @@ import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton'
 import type { UserRole } from '@/types'
 
 function getPostLoginRedirectPath(role: UserRole): string {
-  if (role === 'admin') return '/admin'
-  if (role === 'moderator') return '/moderation'
+  if (role === 'admin' || role === 'moderator') return '/admin'
   return '/profile'
 }
 

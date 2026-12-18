@@ -229,6 +229,7 @@ export interface ImportSession {
 }
 
 export type ExamDifficulty = 'easy' | 'medium' | 'hard' | 'mixed'
+export type ExamReviewStatus = 'none' | 'pending_review' | 'approved' | 'rejected'
 
 export interface PublishedExam {
   id: string
@@ -241,6 +242,9 @@ export interface PublishedExam {
   duration_minutes: number
   visibility: DocumentVisibility
   status: 'draft' | 'published'
+  review_status?: ExamReviewStatus
+  review_note?: string
+  reviewed_at?: string | null
   shuffle_questions: boolean
   shuffle_options: boolean
   show_answer_immediately: boolean

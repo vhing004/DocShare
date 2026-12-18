@@ -81,7 +81,8 @@ class ReportSerializer(serializers.ModelSerializer):
 class ReportProcessSerializer(serializers.Serializer):
     """Dữ liệu đầu vào khi kiểm duyệt viên xử lý báo cáo."""
 
-    decision = serializers.ChoiceField(choices=["resolve", "dismiss"])
+    decision = serializers.ChoiceField(choices=["resolve", "dismiss", "feedback_author"])
+    delete_content = serializers.BooleanField(required=False, default=False)
     resolution_note = serializers.CharField(
         required=False,
         allow_blank=True,

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   CheckCircle2,
+  FileKey2,
   Loader2,
   Plus,
   Rocket,
@@ -14,6 +15,7 @@ import {
 import { useAuth } from '@/components/auth/AuthProvider'
 import { ConfirmLeaveModal } from '@/components/common/ConfirmLeaveModal'
 import { PDFViewer } from '@/components/documents/PDFViewer'
+import { AnswerFileUploadModal } from '@/components/imports/AnswerFileUploadModal'
 import { DocxPreview } from '@/components/imports/DocxPreview'
 import { PublishExamModal } from '@/components/imports/PublishExamModal'
 import {
@@ -61,6 +63,7 @@ export default function ImportReviewPage() {
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
   const [isPublishOpen, setIsPublishOpen] = useState(false)
+  const [isAnswerModalOpen, setIsAnswerModalOpen] = useState(false)
   const [publishedExam, setPublishedExam] = useState<PublishedExam | null>(null)
 
   const timersRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({})
@@ -394,6 +397,15 @@ export default function ImportReviewPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => setIsAnswerModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
+          >
+            <FileKey2 className="h-4 w-4" />
+            <span>Tải file đáp án</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => handleAddQuestion()}
             className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
@@ -543,6 +555,20 @@ export default function ImportReviewPage() {
           setPublishedExam(exam)
           setIsPublishOpen(false)
           setSession((prev) => (prev ? { ...prev, published_exam: exam.id } : prev))
+        }}
+      />
+
+      <AnswerFileUploadModal
+        isOpen={isAnswerModalOpen}
+        sessionId={sessionId}
+        onClose={() => setIsAnswerModalOpen(false)}
+        onApplied={async () => {
+          const [detail, allQuestions] = await Promise.all([
+            getImportSession(sessionId),
+            loadAllQuestions(),
+          ])
+          setSession(detail)
+          setQuestions(allQuestions)
         }}
       />
 

@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    ImportSessionAnswerFileView,
     ImportSessionDetailView,
     ImportSessionListCreateView,
     ImportSessionPreviewHtmlView,
@@ -20,6 +21,11 @@ urlpatterns = [
         name="import-preview-html",
     ),
     path("<uuid:pk>/publish/", ImportSessionPublishView.as_view(), name="import-publish"),
+    path(
+        "<uuid:pk>/answer-file/",
+        ImportSessionAnswerFileView.as_view(),
+        name="import-answer-file",
+    ),
     path("<uuid:pk>/questions/", ImportSessionQuestionsView.as_view(), name="import-questions"),
     path(
         "<uuid:pk>/questions/reorder/",

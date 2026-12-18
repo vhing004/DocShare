@@ -53,16 +53,24 @@ def test_my_exams_and_exam_detail_permissions():
     assert detail_res.status_code == status.HTTP_200_OK
     assert detail_res.data["is_owner"] is True
 
-    # Owner đổi visibility private -> public và xóa mềm đề
+    # Owner không được tự đổi visibility sang public khi chưa được Admin duyệt
+    blocked_patch = client.patch(
+        f"/api/exams/{private_exam.id}/",
+        {"visibility": "public"},
+        format="json",
+    )
+    assert blocked_patch.status_code == status.HTTP_400_BAD_REQUEST
+
+    # Owner đổi visibility private -> link_only và cập nhật tiêu đề
     patch_res = client.patch(
         f"/api/exams/{private_exam.id}/",
-        {"visibility": "public", "title": "Đề Đã Công Khai"},
+        {"visibility": "link_only", "title": "Đề Đã Chia Sẻ"},
         format="json",
     )
     assert patch_res.status_code == status.HTTP_200_OK
     private_exam.refresh_from_db()
-    assert private_exam.visibility == DocumentVisibility.PUBLIC
-    assert private_exam.title == "Đề Đã Công Khai"
+    assert private_exam.visibility == DocumentVisibility.LINK_ONLY
+    assert private_exam.title == "Đề Đã Chia Sẻ"
 
     # Người khác không được PATCH/DELETE
     client.force_authenticate(user=other)

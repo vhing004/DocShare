@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
+  AlertCircle,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Edit3,
   ExternalLink,
   FilePlus2,
   FileText,
@@ -12,12 +15,13 @@ import {
   Link2,
   Loader2,
   Lock,
+  Send,
   Trash2,
 } from 'lucide-react'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { GRADE_LABELS, SUBJECT_LABELS, VISIBILITY_OPTIONS } from '@/lib/documents'
-import { DIFFICULTY_LABELS, deleteExam, listMyExams, updateExam } from '@/lib/exams'
-import type { DocumentVisibility, PublishedExam } from '@/types'
+import { DIFFICULTY_LABELS, deleteExam, listMyExams, submitExamReview, updateExam } from '@/lib/exams'
+import type { DocumentVisibility, ExamReviewStatus, PublishedExam } from '@/types'
 
 const VISIBILITY_BADGE: Record<
   DocumentVisibility,
@@ -40,11 +44,33 @@ const VISIBILITY_BADGE: Record<
   },
 }
 
+type MyExamTab = 'all' | 'private' | 'pending_review' | 'public' | 'rejected'
+
+const MY_EXAM_TABS: Array<{ key: MyExamTab; label: string }> = [
+  { key: 'all', label: 'Tất cả' },
+  { key: 'private', label: 'Riêng tư (lưu trữ)' },
+  { key: 'pending_review', label: 'Chờ duyệt' },
+  { key: 'public', label: 'Đã công khai' },
+  { key: 'rejected', label: 'Bị từ chối' },
+]
+
+const REVIEW_BADGE: Partial<Record<ExamReviewStatus, { label: string; className: string }>> = {
+  pending_review: {
+    label: 'Chờ duyệt công khai',
+    className: 'bg-blue-50 text-blue-700',
+  },
+  rejected: {
+    label: 'Bị từ chối công khai',
+    className: 'bg-red-50 text-red-700',
+  },
+}
+
 export default function MyExamsPage() {
   const { user, isLoading: authLoading } = useAuth()
   const [exams, setExams] = useState<PublishedExam[]>([])
   const [totalCount, setTotalCount] = useState(0)
   const [page, setPage] = useState(1)
+  const [activeTab, setActiveTab] = useState<MyExamTab>('all')
   const [hasNext, setHasNext] = useState(false)
   const [hasPrev, setHasPrev] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -57,7 +83,13 @@ export default function MyExamsPage() {
     setLoading(true)
     setError('')
     try {
-      const data = await listMyExams(page)
+      const filters =
+        activeTab === 'private' || activeTab === 'public'
+          ? { visibility: activeTab as DocumentVisibility }
+          : activeTab === 'pending_review' || activeTab === 'rejected'
+            ? { review_status: activeTab }
+            : undefined
+      const data = await listMyExams(page, filters)
       setExams(data.results)
       setTotalCount(data.count)
       setHasNext(Boolean(data.next))
@@ -67,7 +99,7 @@ export default function MyExamsPage() {
     } finally {
       setLoading(false)
     }
-  }, [user, page])
+  }, [user, page, activeTab])
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -166,6 +198,30 @@ export default function MyExamsPage() {
         </div>
       )}
 
+      {/* Tabs lọc trạng thái đề thi */}
+      <div className="flex flex-wrap gap-2 border-b border-line pb-3">
+        {MY_EXAM_TABS.map((tab) => {
+          const active = activeTab === tab.key
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => {
+                setActiveTab(tab.key)
+                setPage(1)
+              }}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                active
+                  ? 'bg-accent text-accent-ink'
+                  : 'bg-surface text-ink-muted hover:bg-subtle hover:text-ink'
+              }`}
+            >
+              {tab.label}
+            </button>
+          )
+        })}
+      </div>
+
       {exams.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line bg-surface px-6 py-14 text-center">
           <FileText className="mx-auto mb-3 h-10 w-10 text-ink-muted" />
@@ -210,7 +266,24 @@ export default function MyExamsPage() {
                     <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-amber-700">
                       {DIFFICULTY_LABELS[exam.difficulty] || exam.difficulty}
                     </span>
+                    {exam.review_status && REVIEW_BADGE[exam.review_status] && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 ${REVIEW_BADGE[exam.review_status]?.className}`}
+                      >
+                        <Clock className="h-3 w-3" />
+                        {REVIEW_BADGE[exam.review_status]?.label}
+                      </span>
+                    )}
                   </div>
+
+                  {exam.review_status === 'rejected' && exam.review_note && (
+                    <div className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        <strong>Lý do từ chối:</strong> {exam.review_note}
+                      </span>
+                    </div>
+                  )}
 
                   <Link
                     href={`/exams/${exam.id}`}
@@ -239,12 +312,73 @@ export default function MyExamsPage() {
                     }
                     className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink focus:border-accent focus:outline-none disabled:opacity-50"
                   >
-                    {VISIBILITY_OPTIONS.map((opt) => (
+                    {VISIBILITY_OPTIONS.filter(
+                      (opt) => opt.value !== 'public' || exam.review_status === 'approved'
+                    ).map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
                       </option>
                     ))}
                   </select>
+
+                  {exam.visibility !== 'public' && exam.review_status !== 'pending_review' && (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={async () => {
+                        setBusyId(exam.id)
+                        setError('')
+                        setNotice('')
+                        try {
+                          const updated = await submitExamReview(exam.id, 'submit')
+                          setExams((prev) =>
+                            prev.map((item) => (item.id === exam.id ? updated : item))
+                          )
+                          setNotice(`Đã gửi "${exam.title}" vào hàng đợi Admin duyệt công khai.`)
+                        } catch {
+                          setError('Không thể gửi yêu cầu duyệt công khai.')
+                        } finally {
+                          setBusyId(null)
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>Gửi duyệt công khai</span>
+                    </button>
+                  )}
+
+                  {exam.review_status === 'pending_review' && (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={async () => {
+                        setBusyId(exam.id)
+                        try {
+                          const updated = await submitExamReview(exam.id, 'cancel')
+                          setExams((prev) =>
+                            prev.map((item) => (item.id === exam.id ? updated : item))
+                          )
+                          setNotice(`Đã hủy yêu cầu duyệt công khai cho "${exam.title}".`)
+                        } catch {
+                          setError('Không thể hủy yêu cầu duyệt.')
+                        } finally {
+                          setBusyId(null)
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                    >
+                      <span>Hủy chờ duyệt</span>
+                    </button>
+                  )}
+
+                  <Link
+                    href={`/exams/${exam.id}/edit`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:bg-subtle"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                    <span>Sửa đề</span>
+                  </Link>
 
                   <Link
                     href={`/exams/${exam.id}`}

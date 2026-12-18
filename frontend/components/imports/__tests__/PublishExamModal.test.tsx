@@ -64,8 +64,8 @@ describe('PublishExamModal', () => {
     const submitBtn = screen.getByRole('button', { name: 'Xuất bản đề thi' }) as HTMLButtonElement
     expect(submitBtn.disabled).toBe(false)
 
-    // Đổi hiển thị sang Công khai -> nút Xuất bản bị disable
-    fireEvent.click(screen.getByRole('button', { name: /Công khai/i }))
+    // Chọn Gửi Admin duyệt công khai khi còn câu mức Đỏ -> nút Xuất bản bị disable
+    fireEvent.click(screen.getByLabelText(/Gửi Admin duyệt để đăng công khai/i))
 
     expect(submitBtn.disabled).toBe(true)
     expect(screen.getByText(/Còn 1 câu mức Đỏ — cần sửa hoặc bỏ qua/)).toBeTruthy()

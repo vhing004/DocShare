@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from apps.documents.models import DocumentVisibility
-from apps.exams.models import Exam, ExamOption, ExamStatus, ExamVersion, Question
+from apps.exams.models import Exam, ExamOption, ExamReviewStatus, ExamStatus, ExamVersion, Question
 from apps.imports.models import ConfidenceLevel, ImportSession, ImportStatus
 
 
@@ -31,6 +31,7 @@ class PublishExamConfig:
     shuffle_questions: bool
     shuffle_options: bool
     show_answer_immediately: bool
+    request_public_review: bool = False
 
 
 def publish_import_session(session: ImportSession, user, config: PublishExamConfig) -> Exam:
@@ -80,7 +81,10 @@ def publish_import_session(session: ImportSession, user, config: PublishExamConf
         unique_nums = ", ".join(str(n) for n in sorted(set(missing_answer_indices))[:10])
         validation_errors.append(f"Các câu chưa có đáp án đúng hợp lệ: câu {unique_nums}.")
 
-    if config.visibility == DocumentVisibility.PUBLIC and red_indices:
+    is_staff = getattr(user, "role", None) in ("admin", "moderator")
+    wants_public = config.request_public_review or config.visibility == DocumentVisibility.PUBLIC
+
+    if wants_public and red_indices:
         unique_nums = ", ".join(str(n) for n in sorted(set(red_indices))[:10])
         validation_errors.append(
             f"Đề công khai không được còn câu mức Đỏ (cần sửa hoặc bỏ qua câu {unique_nums})."
@@ -92,6 +96,17 @@ def publish_import_session(session: ImportSession, user, config: PublishExamConf
             errors=validation_errors,
         )
 
+    if is_staff and config.visibility == DocumentVisibility.PUBLIC:
+        actual_visibility = DocumentVisibility.PUBLIC
+        review_status = ExamReviewStatus.APPROVED
+    elif wants_public:
+        # Đề mới của user mặc định là private (lưu trữ) và chờ admin duyệt trước khi công khai
+        actual_visibility = DocumentVisibility.PRIVATE
+        review_status = ExamReviewStatus.PENDING_REVIEW
+    else:
+        actual_visibility = config.visibility
+        review_status = ExamReviewStatus.NONE
+
     with transaction.atomic():
         exam = Exam.objects.create(
             owner=user,
@@ -102,8 +117,9 @@ def publish_import_session(session: ImportSession, user, config: PublishExamConf
             year=config.year,
             difficulty=config.difficulty,
             duration_minutes=config.duration_minutes,
-            visibility=config.visibility,
+            visibility=actual_visibility,
             status=ExamStatus.PUBLISHED,
+            review_status=review_status,
             shuffle_questions=config.shuffle_questions,
             shuffle_options=config.shuffle_options,
             show_answer_immediately=config.show_answer_immediately,
@@ -143,5 +159,17 @@ def publish_import_session(session: ImportSession, user, config: PublishExamConf
 
         session.published_exam = exam
         session.save(update_fields=["published_exam", "updated_at"])
+
+    if review_status == ExamReviewStatus.PENDING_REVIEW:
+        from apps.notifications.models import NotificationType
+        from apps.notifications.services import notify_moderators
+
+        notify_moderators(
+            notification_type=NotificationType.EXAM_REVIEW_PENDING,
+            title="Có đề thi mới chờ duyệt công khai",
+            message=f"Đề thi '{exam.title}' đang chờ quản trị viên kiểm duyệt.",
+            target_url="/admin?tab=exams",
+            metadata={"exam_id": str(exam.id)},
+        )
 
     return exam

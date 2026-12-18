@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { formatDurationSeconds, getAttemptResult } from '@/lib/attempts'
 import { useAuth } from '@/components/auth/AuthProvider'
+import { QuestionComments } from '@/components/exams/QuestionComments'
 import { ReportButton } from '@/components/moderation/ReportModal'
 import type { AttemptResult } from '@/types'
 
@@ -271,6 +272,12 @@ export default function AttemptResultPage() {
                   <span className="whitespace-pre-wrap">{q.explanation}</span>
                 </div>
               )}
+
+              <QuestionComments
+                examId={result.exam.id}
+                questionOrder={q.display_index}
+                questionId={q.id}
+              />
             </div>
           )
         })}

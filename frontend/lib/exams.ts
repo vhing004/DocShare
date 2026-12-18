@@ -1,5 +1,7 @@
 import apiClient, { getServerApiBaseUrl } from '@/lib/api'
 import type {
+  DocumentGrade,
+  DocumentSubject,
   DocumentVisibility,
   ExamDifficulty,
   ExamLibraryParams,
@@ -74,10 +76,159 @@ export async function getRelatedExams(id: string): Promise<PublishedExam[]> {
   return res.data
 }
 
-export async function listMyExams(page = 1): Promise<PaginatedResponse<PublishedExam>> {
+export async function listMyExams(
+  page = 1,
+  filters?: { visibility?: DocumentVisibility | ''; review_status?: string }
+): Promise<PaginatedResponse<PublishedExam>> {
   const res = await apiClient.get<PaginatedResponse<PublishedExam>>('/exams/mine/', {
-    params: { page },
+    params: {
+      page,
+      ...(filters?.visibility ? { visibility: filters.visibility } : {}),
+      ...(filters?.review_status ? { review_status: filters.review_status } : {}),
+    },
   })
+  return res.data
+}
+
+export interface ExamEditorOption {
+  id?: number
+  label: string
+  content: string
+  is_correct?: boolean
+  order_index?: number
+}
+
+export interface ExamEditorQuestion {
+  id?: number
+  order_index?: number
+  content: string
+  question_type: 'single_choice' | 'multiple_choice' | 'true_false' | 'fill_blank'
+  correct_answer: string
+  explanation: string
+  source_page?: number | null
+  options: ExamEditorOption[]
+}
+
+export interface ExamEditorPayload {
+  exam: PublishedExam
+  version: number
+  questions: ExamEditorQuestion[]
+}
+
+export interface ExamEditorSavePayload {
+  title: string
+  description: string
+  subject: DocumentSubject
+  grade: DocumentGrade
+  year: number | null
+  difficulty: ExamDifficulty
+  duration_minutes: number
+  shuffle_questions: boolean
+  shuffle_options: boolean
+  show_answer_immediately: boolean
+  change_note?: string
+  questions: ExamEditorQuestion[]
+}
+
+export async function getExamEditor(id: string): Promise<ExamEditorPayload> {
+  const res = await apiClient.get<ExamEditorPayload>(`/exams/${id}/editor/`)
+  return res.data
+}
+
+export async function saveExamEditor(
+  id: string,
+  payload: ExamEditorSavePayload
+): Promise<ExamEditorPayload> {
+  const res = await apiClient.put<ExamEditorPayload>(`/exams/${id}/editor/`, payload)
+  return res.data
+}
+
+export interface ExamEditorAnswerFileResult {
+  extracted_total: number
+  matched_count: number
+  fill_missing_count: number
+  overwrite_count: number
+  answers: Record<string, string>
+  matched_answers: Record<string, string>
+}
+
+export async function parseExamEditorAnswerFile(
+  id: string,
+  file: File
+): Promise<ExamEditorAnswerFileResult> {
+  const form = new FormData()
+  form.append('answer_file', file)
+  const res = await apiClient.post<ExamEditorAnswerFileResult>(
+    `/exams/${id}/editor/answer-file/`,
+    form,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
+  )
+  return res.data
+}
+
+export async function submitExamReview(
+  id: string,
+  action: 'submit' | 'cancel' = 'submit'
+): Promise<PublishedExam> {
+  const res = await apiClient.post<PublishedExam>(`/exams/${id}/submit-review/`, { action })
+  return res.data
+}
+
+export interface QuestionCommentReply {
+  id: number
+  question_order: number
+  author: {
+    id: number
+    display_name: string
+    avatar_url: string | null
+  }
+  content: string
+  is_author_reply: boolean
+  author_liked: boolean
+  author_liked_at: string | null
+  parent: number | null
+  created_at: string
+}
+
+export interface QuestionCommentItem extends QuestionCommentReply {
+  replies: QuestionCommentReply[]
+}
+
+export async function listQuestionComments(
+  examId: string,
+  questionOrder?: number
+): Promise<QuestionCommentItem[]> {
+  const res = await apiClient.get<QuestionCommentItem[]>(`/exams/${examId}/comments/`, {
+    params: questionOrder ? { question_order: questionOrder } : undefined,
+  })
+  return res.data
+}
+
+export async function createQuestionComment(
+  examId: string,
+  payload: {
+    question_order: number
+    question_id?: number | null
+    parent_id?: number | null
+    content: string
+  }
+): Promise<QuestionCommentItem | QuestionCommentReply> {
+  const res = await apiClient.post<QuestionCommentItem | QuestionCommentReply>(
+    `/exams/${examId}/comments/`,
+    payload
+  )
+  return res.data
+}
+
+export async function toggleAuthorLikeComment(
+  examId: string,
+  commentId: number
+): Promise<{ id: number; author_liked: boolean; author_liked_at: string | null }> {
+  const res = await apiClient.post<{
+    id: number
+    author_liked: boolean
+    author_liked_at: string | null
+  }>(`/exams/${examId}/comments/${commentId}/author-like/`)
   return res.data
 }
 

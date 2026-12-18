@@ -39,9 +39,8 @@ export function PublishExamModal({
   const [year, setYear] = useState<string>(session.year ? String(session.year) : '')
   const [difficulty, setDifficulty] = useState<ExamDifficulty>('medium')
   const [durationMinutes, setDurationMinutes] = useState<number>(45)
-  const [visibility, setVisibility] = useState<DocumentVisibility>(
-    redCount === 0 ? 'public' : 'private'
-  )
+  const [visibility, setVisibility] = useState<DocumentVisibility>('private')
+  const [requestPublicReview, setRequestPublicReview] = useState(false)
   const [shuffleQuestions, setShuffleQuestions] = useState(false)
   const [shuffleOptions, setShuffleOptions] = useState(false)
   const [showAnswerImmediately, setShowAnswerImmediately] = useState(false)
@@ -51,9 +50,10 @@ export function PublishExamModal({
 
   useEffect(() => {
     if (isOpen) {
-      setVisibility(redCount === 0 ? 'public' : 'private')
+      setVisibility('private')
+      setRequestPublicReview(false)
     }
-  }, [isOpen, redCount])
+  }, [isOpen])
 
   if (!isOpen) return null
   const missingAnswerCount = activeQuestions.filter((q) => {
@@ -66,7 +66,7 @@ export function PublishExamModal({
     (q) => !q.content.trim() || q.options.filter((o) => o.content.trim()).length < 2
   ).length
 
-  const blockedPublicByRed = visibility === 'public' && redCount > 0
+  const blockedPublicByRed = requestPublicReview && redCount > 0
   const canSubmit =
     title.trim().length > 0 &&
     activeQuestions.length > 0 &&
@@ -94,6 +94,7 @@ export function PublishExamModal({
         shuffle_questions: shuffleQuestions,
         shuffle_options: shuffleOptions,
         show_answer_immediately: showAnswerImmediately,
+        request_public_review: requestPublicReview,
       })
       onPublished(exam)
     } catch (err) {
@@ -269,27 +270,21 @@ export function PublishExamModal({
           {/* Chế độ hiển thị trực quan */}
           <div>
             <label className="mb-1.5 block text-xs font-medium text-gray-700">
-              Chế độ hiển thị đề thi
+              Chế độ lưu trữ ban đầu
             </label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {[
                 {
-                  value: 'public' as DocumentVisibility,
-                  label: 'Công khai',
-                  desc: 'Hiện trong Thư viện đề',
-                  icon: Globe,
+                  value: 'private' as DocumentVisibility,
+                  label: 'Riêng tư (Mặc định)',
+                  desc: 'Lưu trữ cá nhân, chỉ mình bạn xem & làm',
+                  icon: Lock,
                 },
                 {
                   value: 'link_only' as DocumentVisibility,
                   label: 'Qua liên kết',
                   desc: 'Ai có link mới làm được',
                   icon: Link2,
-                },
-                {
-                  value: 'private' as DocumentVisibility,
-                  label: 'Riêng tư',
-                  desc: 'Chỉ mình bạn xem & làm',
-                  icon: Lock,
                 },
               ].map((opt) => {
                 const Icon = opt.icon
@@ -319,6 +314,29 @@ export function PublishExamModal({
                 )
               })}
             </div>
+
+            <label className="mt-3 flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-xs text-blue-950">
+              <input
+                type="checkbox"
+                checked={requestPublicReview}
+                onChange={(e) => setRequestPublicReview(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded text-blue-600"
+              />
+              <div>
+                <span className="inline-flex items-center gap-1 font-semibold">
+                  <Globe className="h-3.5 w-3.5 text-blue-600" />
+                  Gửi Admin duyệt để đăng công khai
+                </span>
+                <p className="mt-0.5 text-[11px] text-blue-800">
+                  Đề vẫn ở trạng thái riêng tư cho tới khi quản trị viên kiểm duyệt và công khai lên thư viện.
+                </p>
+                {redCount > 0 && requestPublicReview && (
+                  <p className="mt-1 font-medium text-red-600">
+                    Còn {redCount} câu mức Đỏ — cần sửa hoặc bỏ qua trước khi gửi duyệt công khai.
+                  </p>
+                )}
+              </div>
+            </label>
           </div>
 
           <div className="space-y-2 rounded-xl border border-gray-200 p-3.5 text-sm">

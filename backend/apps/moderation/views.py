@@ -1,5 +1,6 @@
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -8,6 +9,9 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import User
 from apps.accounts.permissions import IsAdminRole, IsEmailVerified, IsModeratorOrAbove
+from apps.documents.models import DocumentVisibility
+from apps.exams.models import Exam, ExamReviewStatus
+from apps.exams.serializers import ExamListSerializer
 from apps.moderation.models import AdminLog, Report
 from apps.moderation.serializers import (
     AdminLogSerializer,
@@ -120,6 +124,7 @@ class ModerationReportProcessView(APIView):
             actor=request.user,
             decision=data["decision"],
             resolution_note=data.get("resolution_note", ""),
+            delete_content=data.get("delete_content", False),
             warning_severity=data.get("warning_severity"),
             warning_days=data.get("warning_days"),
             ip_address=_get_client_ip(request),
@@ -218,3 +223,99 @@ class AdminUserStatusUpdateView(APIView):
             ip_address=_get_client_ip(request),
         )
         return Response(AdminUserListSerializer(updated).data)
+
+
+class ModerationExamQueueView(generics.ListAPIView):
+    """GET /api/moderation/exams/ — Danh sách đề thi chờ kiểm duyệt công khai."""
+
+    permission_classes = [IsAuthenticated, IsModeratorOrAbove]
+    serializer_class = ExamListSerializer
+
+    def get_queryset(self):
+        review_status = self.request.query_params.get(
+            "review_status", ExamReviewStatus.PENDING_REVIEW
+        ).strip()
+        qs = Exam.objects.select_related("owner").order_by("-updated_at")
+        if review_status and review_status != "all":
+            qs = qs.filter(review_status=review_status)
+        return qs
+
+
+class ModerationExamReviewView(APIView):
+    """POST /api/moderation/exams/<uuid:pk>/review/ — Duyệt hoặc từ chối công khai đề thi."""
+
+    permission_classes = [IsAuthenticated, IsModeratorOrAbove]
+
+    def post(self, request, pk):
+        exam = get_object_or_404(Exam.objects.select_related("owner"), pk=pk)
+        decision = (request.data.get("decision") or "").strip().lower()
+        review_note = (request.data.get("review_note") or "").strip()
+
+        if decision not in ("approve", "reject"):
+            return Response(
+                {"detail": "Giá trị decision phải là 'approve' hoặc 'reject'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if decision == "reject" and not review_note:
+            return Response(
+                {"detail": "Vui lòng nhập lý do từ chối để tác giả biết cách chỉnh sửa."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        now = timezone.now()
+        if decision == "approve":
+            exam.review_status = ExamReviewStatus.APPROVED
+            exam.visibility = DocumentVisibility.PUBLIC
+            exam.review_note = review_note
+        else:
+            exam.review_status = ExamReviewStatus.REJECTED
+            exam.visibility = DocumentVisibility.PRIVATE
+            exam.review_note = review_note
+
+        exam.reviewed_by = request.user
+        exam.reviewed_at = now
+        exam.save(
+            update_fields=[
+                "review_status",
+                "visibility",
+                "review_note",
+                "reviewed_by",
+                "reviewed_at",
+                "updated_at",
+            ]
+        )
+
+        AdminLog.objects.create(
+            actor=request.user,
+            action=f"exam_review_{decision}",
+            target_type="exam",
+            target_id=str(exam.id),
+            target_repr=exam.title[:255],
+            details={"title": exam.title, "review_note": review_note},
+            ip_address=_get_client_ip(request),
+        )
+
+        from apps.notifications.models import NotificationType
+        from apps.notifications.services import create_notification
+
+        if decision == "approve":
+            create_notification(
+                recipient=exam.owner,
+                notification_type=NotificationType.EXAM_REVIEW_RESULT,
+                title=f"Đề thi '{exam.title}' đã được duyệt công khai",
+                message="Đề thi của bạn hiện đã hiển thị trên Thư viện đề công khai.",
+                target_url=f"/exams/{exam.id}",
+                metadata={"exam_id": str(exam.id), "decision": "approve"},
+            )
+        else:
+            create_notification(
+                recipient=exam.owner,
+                notification_type=NotificationType.EXAM_REVIEW_RESULT,
+                title=f"Đề thi '{exam.title}' chưa được duyệt công khai",
+                message=f"Lý do: {review_note}",
+                target_url=f"/exams/{exam.id}/edit",
+                metadata={"exam_id": str(exam.id), "decision": "reject"},
+            )
+
+        return Response(ExamListSerializer(exam, context={"request": request}).data)

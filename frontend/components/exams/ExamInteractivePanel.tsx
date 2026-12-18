@@ -178,6 +178,17 @@ export function ExamInteractivePanel({ examId, initialExam }: ExamInteractivePan
                 >
                   {exam.owner.display_name || 'Thành viên'}
                 </Link>
+                {exam.is_owner && (
+                  <>
+                    {' · '}
+                    <Link
+                      href={`/exams/${exam.id}/edit`}
+                      className="font-semibold text-blue-600 underline-offset-4 hover:underline"
+                    >
+                      Sửa đề thi
+                    </Link>
+                  </>
+                )}
               </p>
             </div>
 

@@ -50,6 +50,7 @@ LOCAL_APPS = [
     "apps.exams",
     "apps.attempts",
     "apps.moderation",
+    "apps.notifications",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

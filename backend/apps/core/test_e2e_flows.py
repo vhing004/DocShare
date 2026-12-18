@@ -140,6 +140,25 @@ def test_e2e_flow_2_import_review_edit_and_publish():
         format="json",
     )
     assert pub_res.status_code == 201
+    assert pub_res.data["visibility"] == "private"
+    assert pub_res.data["review_status"] == "pending_review"
+
+    # Admin duyệt công khai đề thi
+    admin_user = User.objects.create_user(
+        email="e2e_admin_review@example.com",
+        username="e2e_admin_review",
+        password="Password123!",
+        role="admin",
+        is_email_verified=True,
+    )
+    client.force_authenticate(user=admin_user)
+    approve_res = client.post(
+        f"/api/moderation/exams/{pub_res.data['id']}/review/",
+        {"decision": "approve"},
+        format="json",
+    )
+    assert approve_res.status_code == 200
+    assert approve_res.data["visibility"] == "public"
 
     # Kiểm tra đề xuất hiện trong thư viện công khai
     list_res = client.get("/api/exams/")

@@ -530,7 +530,7 @@ class ImportSessionPublishView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        if data.get("visibility", "private") != "private":
+        if data.get("visibility", "private") != "private" or data.get("request_public_review"):
             from rest_framework.exceptions import PermissionDenied
 
             from apps.moderation.services import has_active_publish_restriction
@@ -552,6 +552,7 @@ class ImportSessionPublishView(APIView):
             shuffle_questions=data["shuffle_questions"],
             shuffle_options=data["shuffle_options"],
             show_answer_immediately=data["show_answer_immediately"],
+            request_public_review=data.get("request_public_review", False),
         )
 
         try:
@@ -564,3 +565,141 @@ class ImportSessionPublishView(APIView):
 
         output = ExamDetailSerializer(exam, context={"request": request})
         return Response(output.data, status=status.HTTP_201_CREATED)
+
+
+class ImportSessionAnswerFileView(APIView):
+    """
+    POST /api/imports/<uuid:pk>/answer-file/ — Tải thêm file đáp án (PDF/DOCX) ở màn hình review.
+    Hỗ trợ dry_run=true để xem trước số câu khớp trước khi áp dụng (fill_missing hoặc overwrite).
+    """
+
+    permission_classes = [IsAuthenticated, IsImportOwner]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request, pk):
+        session = get_object_or_404(ImportSession, pk=pk)
+        self.check_object_permissions(request, session)
+
+        answer_file = request.FILES.get("answer_file")
+        if not answer_file:
+            return Response(
+                {"detail": "Vui lòng chọn tệp đáp án (PDF hoặc DOCX)."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        lower_name = (answer_file.name or "").lower()
+        if not (lower_name.endswith(".pdf") or lower_name.endswith(".docx")):
+            return Response(
+                {"detail": "Chỉ hỗ trợ tệp đáp án định dạng PDF hoặc DOCX."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        mode = (request.data.get("mode") or "fill_missing").strip().lower()
+        if mode not in ("fill_missing", "overwrite"):
+            mode = "fill_missing"
+        dry_run = str(request.data.get("dry_run", "false")).strip().lower() in ("1", "true", "yes")
+
+        from apps.imports.tasks import _extract_external_answers
+
+        answer_bytes = answer_file.read()
+        answer_file.seek(0)
+        try:
+            answers_map = _extract_external_answers(answer_bytes, answer_file.name)
+        except Exception as exc:
+            logger.warning("Không thể trích xuất file đáp án %s: %s", answer_file.name, exc)
+            return Response(
+                {
+                    "detail": "Không thể đọc nội dung từ tệp đáp án. Vui lòng kiểm tra lại định dạng."
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        questions = list(
+            session.questions.filter(is_skipped=False)
+            .prefetch_related("options")
+            .order_by("order_index", "id")
+        )
+
+        matched = []
+        fill_missing_count = 0
+        overwrite_count = 0
+
+        for idx, q in enumerate(questions, start=1):
+            q_num = q.question_number or idx
+            new_ans = answers_map.get(q_num) or answers_map.get(idx)
+            if not new_ans:
+                continue
+            current_ans = (q.correct_answer or "").strip().upper()
+            will_update = (not current_ans) or (mode == "overwrite" and current_ans != new_ans)
+            if not current_ans:
+                fill_missing_count += 1
+            elif current_ans != new_ans:
+                overwrite_count += 1
+            matched.append((q, q_num, current_ans, new_ans, will_update))
+
+        preview = [
+            {
+                "question_id": q.id,
+                "question_number": q_num,
+                "current_answer": current_ans,
+                "new_answer": new_ans,
+                "will_update": will_update,
+            }
+            for (q, q_num, current_ans, new_ans, will_update) in matched[:20]
+        ]
+
+        if dry_run:
+            return Response(
+                {
+                    "dry_run": True,
+                    "extracted_total": len(answers_map),
+                    "matched_count": len(matched),
+                    "fill_missing_count": fill_missing_count,
+                    "overwrite_count": overwrite_count,
+                    "preview": preview,
+                }
+            )
+
+        answer_meta = StorageService.upload_file(
+            file_obj=answer_file,
+            user_id=f"imports/{request.user.id}",
+            original_filename=answer_file.name,
+        )
+        old_answer_path = session.answer_file_path
+
+        updated_count = 0
+        with transaction.atomic():
+            for q, _q_num, _current_ans, new_ans, will_update in matched:
+                if not will_update:
+                    continue
+                q.correct_answer = new_ans
+                q.answer_source = AnswerSource.ANSWER_FILE
+                q.save(update_fields=["correct_answer", "answer_source", "updated_at"])
+                for opt in q.options.all():
+                    should_correct = opt.label.upper() == new_ans
+                    if opt.is_correct != should_correct:
+                        opt.is_correct = should_correct
+                        opt.save(update_fields=["is_correct", "updated_at"])
+                recalculate_question_confidence(q)
+                updated_count += 1
+
+            session.answer_file_path = answer_meta["file_path"]
+            session.answer_filename = answer_meta["original_filename"]
+            session.save(update_fields=["answer_file_path", "answer_filename", "updated_at"])
+            sync_session_counts(session)
+
+        if old_answer_path and old_answer_path != session.answer_file_path:
+            try:
+                StorageService.delete_file(old_answer_path)
+            except Exception:
+                logger.warning("Không thể xóa file đáp án cũ %s", old_answer_path)
+
+        return Response(
+            {
+                "dry_run": False,
+                "extracted_total": len(answers_map),
+                "matched_count": len(matched),
+                "updated_count": updated_count,
+                "answer_filename": session.answer_filename,
+            }
+        )

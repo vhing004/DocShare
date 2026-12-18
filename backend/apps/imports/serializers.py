@@ -193,3 +193,4 @@ class PublishExamSerializer(serializers.Serializer):
     shuffle_questions = serializers.BooleanField(default=False)
     shuffle_options = serializers.BooleanField(default=False)
     show_answer_immediately = serializers.BooleanField(default=False)
+    request_public_review = serializers.BooleanField(default=False)

@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { useAuth } from '@/components/auth/AuthProvider'
+import { NotificationBell } from '@/components/layout/NotificationBell'
 import { resendVerificationEmail } from '@/lib/auth'
 import { useEffect, useRef, useState } from 'react'
 
@@ -103,6 +104,8 @@ export function Navbar() {
                   <span>Tải lên</span>
                 </Link>
 
+                <NotificationBell />
+
                 <div ref={accountMenuRef} className="relative">
                   <button
                     type="button"
@@ -150,7 +153,7 @@ export function Navbar() {
                         <History className="h-4 w-4 text-ink-muted" />
                         <span>Lịch sử làm bài</span>
                       </Link>
-                      {user.role === 'admin' && (
+                      {(user.role === 'admin' || user.role === 'moderator') && (
                         <Link
                           href="/admin"
                           role="menuitem"
@@ -158,18 +161,7 @@ export function Navbar() {
                           className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-subtle"
                         >
                           <ShieldCheck className="h-4 w-4 text-amber-600" />
-                          <span>Admin Portal</span>
-                        </Link>
-                      )}
-                      {user.role === 'moderator' && (
-                        <Link
-                          href="/moderation"
-                          role="menuitem"
-                          onClick={() => setAccountMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-subtle"
-                        >
-                          <ShieldCheck className="h-4 w-4 text-amber-600" />
-                          <span>Kiểm duyệt</span>
+                          <span>Cổng quản trị</span>
                         </Link>
                       )}
 

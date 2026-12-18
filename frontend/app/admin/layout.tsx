@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ClipboardList,
+  FileCheck2,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -17,10 +18,11 @@ import {
 import { useAuth } from '@/components/auth/AuthProvider'
 
 const ADMIN_NAV_ITEMS = [
-  { key: 'overview', label: 'Tổng quan', href: '/admin?tab=overview', icon: LayoutDashboard },
-  { key: 'users', label: 'Người dùng', href: '/admin?tab=users', icon: Users },
-  { key: 'reports', label: 'Báo cáo vi phạm', href: '/admin?tab=reports', icon: AlertTriangle },
-  { key: 'logs', label: 'Nhật ký quản trị', href: '/admin?tab=logs', icon: ClipboardList },
+  { key: 'overview', label: 'Tổng quan', href: '/admin?tab=overview', icon: LayoutDashboard, adminOnly: false },
+  { key: 'exams', label: 'Duyệt đề công khai', href: '/admin?tab=exams', icon: FileCheck2, adminOnly: false },
+  { key: 'reports', label: 'Báo cáo vi phạm', href: '/admin?tab=reports', icon: AlertTriangle, adminOnly: false },
+  { key: 'users', label: 'Người dùng', href: '/admin?tab=users', icon: Users, adminOnly: true },
+  { key: 'logs', label: 'Nhật ký quản trị', href: '/admin?tab=logs', icon: ClipboardList, adminOnly: true },
 ] as const
 
 function AdminShell({ children }: { children: React.ReactNode }) {
@@ -43,14 +45,18 @@ function AdminShell({ children }: { children: React.ReactNode }) {
     )
   }
 
-  if (!user || user.role !== 'admin') {
+  const isStaff = Boolean(user && (user.role === 'admin' || user.role === 'moderator'))
+  const isAdmin = user?.role === 'admin'
+  const visibleNavItems = ADMIN_NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin)
+
+  if (!isStaff || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
         <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
           <ShieldAlert className="mx-auto mb-3 h-11 w-11 text-red-500" />
-          <h1 className="text-lg font-bold text-ink">Khu vực dành riêng cho Quản trị viên</h1>
+          <h1 className="text-lg font-bold text-ink">Khu vực dành riêng cho Quản trị &amp; Kiểm duyệt</h1>
           <p className="mt-2 text-sm text-ink-muted">
-            Tài khoản hiện tại không có quyền Admin để truy cập cổng quản trị này.
+            Tài khoản hiện tại không có quyền Quản trị viên hoặc Kiểm duyệt viên để truy cập cổng này.
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <Link
@@ -78,7 +84,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
-          {ADMIN_NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon
             const active = pathname === '/admin' && currentTab === item.key
             return (
@@ -122,7 +128,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
         <header className="flex h-16 items-center justify-between border-b border-line bg-surface px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-ink">
-              ADMIN
+              {isAdmin ? 'ADMIN' : 'MODERATOR'}
             </span>
             <span className="text-sm font-medium text-ink">
               {user.display_name || user.email}
@@ -148,7 +154,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
         {/* Mobile nav */}
         <div className="flex gap-1 overflow-x-auto border-b border-line bg-surface px-4 py-2 md:hidden">
-          {ADMIN_NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const active = currentTab === item.key
             return (
               <Link

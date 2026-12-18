@@ -114,6 +114,7 @@ export interface PublishExamPayload {
   shuffle_questions: boolean
   shuffle_options: boolean
   show_answer_immediately: boolean
+  request_public_review?: boolean
 }
 
 export async function getImportPreviewHtml(id: string): Promise<string> {
@@ -170,6 +171,42 @@ export async function publishImportSession(
   payload: PublishExamPayload
 ): Promise<PublishedExam> {
   const res = await apiClient.post<PublishedExam>(`/imports/${sessionId}/publish/`, payload)
+  return res.data
+}
+
+export interface AnswerFileUploadResult {
+  dry_run: boolean
+  extracted_total: number
+  matched_count: number
+  fill_missing_count?: number
+  overwrite_count?: number
+  updated_count?: number
+  answer_filename?: string
+  preview?: Array<{
+    question_id: number
+    question_number: number
+    current_answer: string
+    new_answer: string
+    will_update: boolean
+  }>
+}
+
+export async function uploadImportAnswerFile(
+  sessionId: string,
+  file: File,
+  options: { mode?: 'fill_missing' | 'overwrite'; dryRun?: boolean } = {}
+): Promise<AnswerFileUploadResult> {
+  const form = new FormData()
+  form.append('answer_file', file)
+  form.append('mode', options.mode ?? 'fill_missing')
+  form.append('dry_run', options.dryRun ? 'true' : 'false')
+  const res = await apiClient.post<AnswerFileUploadResult>(
+    `/imports/${sessionId}/answer-file/`,
+    form,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }
+  )
   return res.data
 }
 

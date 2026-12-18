@@ -293,7 +293,9 @@ class TestDocumentDetailView:
         api_client.get(f"/api/documents/{public_doc.id}/")
         public_doc.refresh_from_db()
         assert public_doc.view_count == 1
-        assert FileAccess.objects.filter(document=public_doc, access_type=AccessType.VIEW).count() == 1
+        assert (
+            FileAccess.objects.filter(document=public_doc, access_type=AccessType.VIEW).count() == 1
+        )
 
         # Người dùng đăng nhập mở 2 lần liên tiếp -> tính thêm 1 lượt xem
         _, other, _ = users
@@ -302,7 +304,9 @@ class TestDocumentDetailView:
         api_client.get(f"/api/documents/{public_doc.id}/")
         public_doc.refresh_from_db()
         assert public_doc.view_count == 2
-        assert FileAccess.objects.filter(document=public_doc, access_type=AccessType.VIEW).count() == 2
+        assert (
+            FileAccess.objects.filter(document=public_doc, access_type=AccessType.VIEW).count() == 2
+        )
 
     def test_update_by_owner_succeeds(self, api_client, users, private_doc):
         owner = users[0]

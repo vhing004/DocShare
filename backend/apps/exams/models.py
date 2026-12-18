@@ -24,6 +24,15 @@ class ExamStatus(models.TextChoices):
     PUBLISHED = "published", "Đã xuất bản"
 
 
+class ExamReviewStatus(models.TextChoices):
+    """Trạng thái kiểm duyệt công khai của đề thi."""
+
+    NONE = "none", "Chưa gửi duyệt"
+    PENDING_REVIEW = "pending_review", "Chờ duyệt công khai"
+    APPROVED = "approved", "Đã duyệt công khai"
+    REJECTED = "rejected", "Bị từ chối"
+
+
 class Exam(SoftDeleteModel):
     """Đề thi chính thức được xuất bản từ phiên nhập đề hoặc tạo mới."""
 
@@ -78,6 +87,31 @@ class Exam(SoftDeleteModel):
         default=ExamStatus.PUBLISHED,
         db_index=True,
         verbose_name="Trạng thái",
+    )
+    review_status = models.CharField(
+        max_length=20,
+        choices=ExamReviewStatus.choices,
+        default=ExamReviewStatus.NONE,
+        db_index=True,
+        verbose_name="Trạng thái duyệt công khai",
+    )
+    review_note = models.TextField(
+        blank=True,
+        default="",
+        verbose_name="Ghi chú kiểm duyệt",
+    )
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reviewed_exams",
+        verbose_name="Người duyệt",
+    )
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Thời điểm duyệt",
     )
     shuffle_questions = models.BooleanField(
         default=False,
@@ -207,3 +241,66 @@ class ExamOption(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.label}. {self.content[:40]}"
+
+
+class QuestionComment(TimeStampedModel):
+    """Bình luận/giải thích học thuật gắn với câu hỏi của đề thi (hiển thị sau khi làm bài)."""
+
+    exam = models.ForeignKey(
+        Exam,
+        on_delete=models.CASCADE,
+        related_name="question_comments",
+        verbose_name="Đề thi",
+    )
+    question_order = models.PositiveIntegerField(
+        db_index=True,
+        verbose_name="Số thứ tự câu hỏi",
+    )
+    question = models.ForeignKey(
+        Question,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="comments",
+        verbose_name="Câu hỏi gốc",
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="question_comments",
+        verbose_name="Người bình luận",
+    )
+    parent = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="replies",
+        verbose_name="Bình luận cha",
+    )
+    content = models.TextField(max_length=1500, verbose_name="Nội dung")
+    is_author_reply = models.BooleanField(
+        default=False,
+        verbose_name="Phản hồi từ tác giả đề thi",
+    )
+    author_liked = models.BooleanField(
+        default=False,
+        verbose_name="Tác giả đề thi đã thích",
+    )
+    author_liked_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Thời điểm tác giả thích",
+    )
+
+    class Meta:
+        db_table = "exam_question_comments"
+        ordering = ["created_at"]
+        indexes = [
+            models.Index(fields=["exam", "question_order", "created_at"]),
+        ]
+        verbose_name = "Bình luận câu hỏi"
+        verbose_name_plural = "Danh sách bình luận câu hỏi"
+
+    def __str__(self) -> str:
+        return f"Comment câu {self.question_order} ({self.exam_id})"

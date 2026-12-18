@@ -5,6 +5,7 @@ import type {
   ModerationReport,
   ModerationStats,
   PaginatedResponse,
+  PublishedExam,
   ReportReason,
   ReportStatus,
   ReportTargetType,
@@ -62,6 +63,28 @@ export async function listMyReports(page = 1): Promise<PaginatedResponse<Moderat
   return res.data
 }
 
+export async function listModerationExams(
+  reviewStatus: 'pending_review' | 'approved' | 'rejected' | 'all' = 'pending_review',
+  page = 1
+): Promise<PaginatedResponse<PublishedExam>> {
+  const res = await apiClient.get<PaginatedResponse<PublishedExam>>('/moderation/exams/', {
+    params: { review_status: reviewStatus, page },
+  })
+  return res.data
+}
+
+export async function reviewModerationExam(
+  examId: string,
+  decision: 'approve' | 'reject',
+  reviewNote = ''
+): Promise<PublishedExam> {
+  const res = await apiClient.post<PublishedExam>(`/moderation/exams/${examId}/review/`, {
+    decision,
+    review_note: reviewNote,
+  })
+  return res.data
+}
+
 export async function listModerationReports(params?: {
   status?: ReportStatus | ''
   target_type?: ReportTargetType | ''
@@ -77,8 +100,9 @@ export async function listModerationReports(params?: {
 export async function processModerationReport(
   reportId: number,
   payload: {
-    decision: 'resolve' | 'dismiss'
+    decision: 'resolve' | 'dismiss' | 'feedback_author'
     resolution_note?: string
+    delete_content?: boolean
     warning_severity?: WarningSeverity | null
     warning_days?: number | null
   }

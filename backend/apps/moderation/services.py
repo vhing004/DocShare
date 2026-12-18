@@ -18,6 +18,7 @@ from apps.exams.models import Exam, ExamStatus, Question
 from apps.moderation.models import (
     AdminLog,
     Report,
+    ReportReason,
     ReportStatus,
     ReportTargetType,
     Warning,
@@ -199,6 +200,36 @@ def create_report_and_check_autohide(
                 ip_address=ip_address,
             )
 
+    from apps.notifications.models import NotificationType
+    from apps.notifications.services import create_notification, notify_moderators
+
+    notify_moderators(
+        notification_type=NotificationType.REPORT_NEW,
+        title=f"Báo cáo mới ({report.get_target_type_display()})",
+        message=f"Lý do: {report.get_reason_display()}. {description.strip()[:120]}".strip(),
+        target_url="/admin?tab=reports",
+        metadata={"report_id": report.pk, "target_type": target_type, "reason": reason},
+    )
+
+    if owner is not None and reason == ReportReason.MISLEADING:
+        exam_id = (
+            str(target_obj.exam_version.exam_id)
+            if target_type == ReportTargetType.QUESTION
+            and getattr(target_obj, "exam_version", None)
+            else str(target_obj.pk)
+            if target_type == ReportTargetType.EXAM
+            else ""
+        )
+        target_edit_url = f"/exams/{exam_id}/edit" if exam_id else "/exams/mine"
+        create_notification(
+            recipient=owner,
+            notification_type=NotificationType.ANSWER_FEEDBACK,
+            title="Có góp ý báo lỗi đáp án trên đề thi của bạn",
+            message=description.strip() or "Người làm bài đã báo lỗi đáp án hoặc nội dung câu hỏi.",
+            target_url=target_edit_url,
+            metadata={"report_id": report.pk, "exam_id": exam_id},
+        )
+
     return report, auto_hidden_now
 
 
@@ -262,19 +293,22 @@ def process_report(
     actor: User,
     decision: str,
     resolution_note: str = "",
+    delete_content: bool = False,
     warning_severity: str | None = None,
     warning_days: int | None = None,
     ip_address: str | None = None,
 ) -> dict:
     """
     Xử lý báo cáo vi phạm (và gom đóng toàn bộ báo cáo đang mở cùng đối tượng).
-    decision: 'resolve' (vi phạm) | 'dismiss' (không vi phạm / khôi phục).
+    decision: 'resolve' (vi phạm) | 'dismiss' (không vi phạm) | 'feedback_author' (góp ý đáp án cho tác giả).
     """
     if report.status not in ACTIVE_REPORT_STATUSES:
         raise ValidationError("Báo cáo này đã được xử lý trước đó.")
 
-    if decision not in ("resolve", "dismiss"):
-        raise ValidationError({"decision": "Quyết định phải là 'resolve' hoặc 'dismiss'."})
+    if decision not in ("resolve", "dismiss", "feedback_author"):
+        raise ValidationError(
+            {"decision": "Quyết định phải là 'resolve', 'dismiss' hoặc 'feedback_author'."}
+        )
 
     now = timezone.now()
     sibling_reports = list(
@@ -290,7 +324,11 @@ def process_report(
     except ValidationError:
         target_obj, owner = None, None
 
-    new_status = ReportStatus.RESOLVED if decision == "resolve" else ReportStatus.DISMISSED
+    new_status = (
+        ReportStatus.RESOLVED
+        if decision in ("resolve", "feedback_author")
+        else ReportStatus.DISMISSED
+    )
     restored = False
     hidden = False
     issued_warning = None
@@ -331,9 +369,38 @@ def process_report(
                 },
                 ip_address=ip_address,
             )
+    elif decision == "feedback_author":
+        # Chuyển báo cáo thành góp ý riêng để tác giả xem và sửa đáp án/câu hỏi
+        if owner is not None:
+            from apps.notifications.models import NotificationType
+            from apps.notifications.services import create_notification
+
+            exam_id = (
+                str(target_obj.exam_version.exam_id)
+                if report.target_type == ReportTargetType.QUESTION
+                and getattr(target_obj, "exam_version", None)
+                else str(target_obj.pk)
+                if report.target_type == ReportTargetType.EXAM and target_obj is not None
+                else ""
+            )
+            create_notification(
+                recipient=owner,
+                notification_type=NotificationType.ANSWER_FEEDBACK,
+                title="Quản trị viên chuyển góp ý đáp án cho bạn",
+                message=resolution_note.strip()
+                or report.description
+                or "Vui lòng kiểm tra và cập nhật lại đáp án/nội dung câu hỏi.",
+                target_url=f"/exams/{exam_id}/edit" if exam_id else "/exams/mine",
+                metadata={"report_id": report.pk, "exam_id": exam_id},
+            )
     else:
-        # Quyết định vi phạm: ẩn nội dung nếu vẫn đang hiển thị công khai/link
-        if (
+        # Quyết định vi phạm: xóa mềm nếu yêu cầu (vi phạm bảo mật/nghiêm trọng) hoặc ẩn nội dung
+        if delete_content and target_obj is not None and hasattr(target_obj, "delete"):
+            target_obj.delete()
+            hidden = True
+            if report.target_type == ReportTargetType.EXAM:
+                _invalidate_featured_exams_cache()
+        elif (
             target_obj is not None
             and report.target_type in (ReportTargetType.DOCUMENT, ReportTargetType.EXAM)
             and getattr(target_obj, "visibility", DocumentVisibility.PRIVATE)
@@ -343,6 +410,20 @@ def process_report(
                 report.previous_visibility = target_obj.visibility
             target_obj.visibility = DocumentVisibility.PRIVATE
             target_obj.save(update_fields=["visibility", "updated_at"])
+
+        if owner is not None:
+            from apps.notifications.models import NotificationType
+            from apps.notifications.services import create_notification
+
+            create_notification(
+                recipient=owner,
+                notification_type=NotificationType.MODERATION_ACTION,
+                title="Nội dung của bạn đã bị xử lý do vi phạm",
+                message=resolution_note.strip()
+                or "Nội dung đã bị ẩn hoặc gỡ do vi phạm quy định/bảo mật.",
+                target_url="/exams/mine",
+                metadata={"report_id": report.pk, "deleted": delete_content},
+            )
             hidden = True
             if report.target_type == ReportTargetType.EXAM:
                 _invalidate_featured_exams_cache()
