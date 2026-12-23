@@ -389,6 +389,7 @@ export default function TakeAttemptPage() {
             <>
               <AttemptQuestionCard
                 question={activeQuestion}
+                attemptId={attempt.id}
                 mode={attempt.mode}
                 checking={checkingQid === activeQuestion.id}
                 onSelectAnswer={handleSelectAnswer}
@@ -430,6 +431,7 @@ export default function TakeAttemptPage() {
               >
                 <AttemptQuestionCard
                   question={q}
+                  attemptId={attempt.id}
                   mode={attempt.mode}
                   checking={checkingQid === q.id}
                   onSelectAnswer={handleSelectAnswer}

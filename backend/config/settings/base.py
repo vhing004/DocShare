@@ -51,6 +51,7 @@ LOCAL_APPS = [
     "apps.attempts",
     "apps.moderation",
     "apps.notifications",
+    "apps.ai",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

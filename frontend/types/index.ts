@@ -573,3 +573,24 @@ export interface AdminUserItem {
   date_joined: string
   last_login: string | null
 }
+
+// ==============================================================================
+// TRỢ LÝ AI (WAVE 1)
+// ==============================================================================
+export type AIExplanationSource = 'question_db' | 'cache' | 'ai'
+
+export interface AIQuotaStatus {
+  daily_limit: number
+  used_today: number
+  remaining: number
+  is_email_verified: boolean
+}
+
+export interface AIExplainResponse {
+  question_id: number
+  explanation: string
+  source: AIExplanationSource
+  model: string
+  cache_hit: boolean
+  quota: AIQuotaStatus
+}

@@ -10,12 +10,12 @@ import {
   HelpCircle,
   Loader2,
   RotateCcw,
-  Sparkles,
   Trophy,
   XCircle,
 } from 'lucide-react'
 import { formatDurationSeconds, getAttemptResult } from '@/lib/attempts'
 import { useAuth } from '@/components/auth/AuthProvider'
+import { ExplainWithAIButton } from '@/components/ai/ExplainWithAIButton'
 import { QuestionComments } from '@/components/exams/QuestionComments'
 import { ReportButton } from '@/components/moderation/ReportModal'
 import type { AttemptResult } from '@/types'
@@ -211,23 +211,18 @@ export default function AttemptResultPage() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <ReportButton
                     targetType="question"
                     targetId={String(q.id)}
                     targetLabel={`Câu ${q.display_index}`}
                     compact
                   />
-                  <button
-                    type="button"
-                    disabled
-                    title="Tính năng AI giải thích sẽ ra mắt ở Giai đoạn 2"
-                    className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-medium text-purple-700 opacity-70"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Hỏi AI giải thích (GĐ2)
-                  </button>
                 </div>
+              </div>
+
+              <div className="mb-3">
+                <ExplainWithAIButton questionId={q.id} attemptId={result.id} />
               </div>
 
               <div className="mb-4 whitespace-pre-wrap text-sm leading-relaxed text-gray-900">

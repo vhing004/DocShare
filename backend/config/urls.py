@@ -16,4 +16,5 @@ urlpatterns = [
     path("api/reports/", include(report_urlpatterns)),
     path("api/moderation/", include(moderation_urlpatterns)),
     path("api/notifications/", include("apps.notifications.urls")),
+    path("api/ai/", include("apps.ai.urls")),
 ]

@@ -1,10 +1,12 @@
 'use client'
 
 import { CheckCircle2, Flag, Loader2, RotateCcw, Sparkles, XCircle } from 'lucide-react'
+import { ExplainWithAIButton } from '@/components/ai/ExplainWithAIButton'
 import type { AttemptMode, AttemptQuestion } from '@/types'
 
 interface AttemptQuestionCardProps {
   question: AttemptQuestion
+  attemptId?: string
   mode: AttemptMode
   checking: boolean
   onSelectAnswer: (questionId: number, answer: string) => void
@@ -14,6 +16,7 @@ interface AttemptQuestionCardProps {
 
 export function AttemptQuestionCard({
   question,
+  attemptId,
   mode,
   checking,
   onSelectAnswer,
@@ -145,6 +148,9 @@ export function AttemptQuestionCard({
                   {question.explanation}
                 </div>
               )}
+              <div className="mt-3">
+                <ExplainWithAIButton questionId={question.id} attemptId={attemptId} />
+              </div>
             </div>
           )}
         </div>
