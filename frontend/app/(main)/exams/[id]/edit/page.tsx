@@ -59,6 +59,7 @@ export default function EditExamPage() {
   const [shuffleOptions, setShuffleOptions] = useState(false)
   const [showAnswerImmediately, setShowAnswerImmediately] = useState(false)
   const [changeNote, setChangeNote] = useState('')
+  const [regradePreviousAttempts, setRegradePreviousAttempts] = useState(false)
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -281,6 +282,7 @@ export default function EditExamPage() {
         shuffle_options: shuffleOptions,
         show_answer_immediately: showAnswerImmediately,
         change_note: changeNote.trim() || undefined,
+        regrade_previous_attempts: regradePreviousAttempts,
         questions,
       })
       setExam(updated.exam)
@@ -288,7 +290,18 @@ export default function EditExamPage() {
       setQuestions(updated.questions)
       setChangeNote('')
       setIsDirty(false)
-      setNotice(`Đã lưu thành phiên bản mới v${updated.version}. Lịch sử bài làm cũ vẫn được bảo toàn.`)
+      if (updated.regrade_blocked) {
+        setNotice('Đã lưu phiên bản mới. Câu hỏi, thứ tự hoặc phương án đã thay đổi nên điểm cũ được giữ nguyên.')
+      } else if (updated.regrade_queued) {
+        setNotice(
+          `Đã lưu phiên bản mới v${updated.version} và đưa ${updated.answer_changes_count ?? 0} câu thay đổi đáp án vào hàng đợi chấm lại. Thí sinh có điểm thay đổi sẽ nhận thông báo.`
+        )
+      } else {
+        setNotice(
+          `Đã lưu thành phiên bản mới v${updated.version}. Lịch sử bài làm cũ vẫn được bảo toàn.`
+        )
+      }
+      setRegradePreviousAttempts(false)
     } catch {
       setError('Không thể lưu chỉnh sửa đề thi. Vui lòng kiểm tra lại các câu hỏi.')
     } finally {
@@ -308,6 +321,7 @@ export default function EditExamPage() {
     shuffleOptions,
     showAnswerImmediately,
     changeNote,
+    regradePreviousAttempts,
     questions,
   ])
 
@@ -406,6 +420,18 @@ export default function EditExamPage() {
           <span>{notice}</span>
         </div>
       )}
+      <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-xs text-ink-muted hover:bg-subtle/60">
+        <input
+          type="checkbox"
+          checked={regradePreviousAttempts}
+          onChange={(e) => setRegradePreviousAttempts(e.target.checked)}
+          className="h-4 w-4 rounded border-line text-blue-600 focus:ring-blue-500"
+        />
+        <span>
+          Chấm lại phiên bản liền trước khi chỉ sửa đáp án. Giữ nguyên nội dung, thứ tự và phương án.
+          Người học được thông báo nếu điểm thay đổi.
+        </span>
+      </label>
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
           {error}

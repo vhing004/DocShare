@@ -347,8 +347,24 @@ class ExamEditorView(APIView):
         serializer = ExamEditorSaveSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+        regrade_requested = bool(data.get("regrade_previous_attempts", False))
+        answer_changes: list[dict] = []
 
         with transaction.atomic():
+            exam = Exam.objects.select_for_update().get(pk=exam.pk)
+            old_version = exam.versions.filter(version_number=exam.current_version).first()
+            previous = (
+                list(
+                    old_version.questions.prefetch_related("options").order_by("order_index", "id")
+                )
+                if old_version and regrade_requested
+                else []
+            )
+            # Không suy đoán danh tính câu bằng số thứ tự. Từ chối cả lô nếu có thay đổi cấu trúc.
+            eligible = bool(previous) and [q.pk for q in previous] == [
+                q.get("id") for q in data["questions"]
+            ]
+
             next_version_number = exam.current_version + 1
             new_version = ExamVersion.objects.create(
                 exam=exam,
@@ -367,6 +383,29 @@ class ExamEditorView(APIView):
                     explanation=q_data.get("explanation", "").strip(),
                     source_page=q_data.get("source_page"),
                 )
+                if eligible:
+                    prev = previous[order_idx - 1]
+                    options = [
+                        (o["label"].strip().upper(), o["content"].strip())
+                        for o in q_data["options"]
+                        if o["content"].strip()
+                    ]
+                    if (
+                        prev.content != question.content
+                        or prev.question_type != question.question_type
+                        or [(o.label, o.content) for o in prev.options.all()] != options
+                    ):
+                        eligible = False
+                    elif prev.correct_answer != question.correct_answer:
+                        answer_changes.append(
+                            {
+                                "question_id": prev.pk,
+                                "replacement_id": question.pk,
+                                "old_answer": prev.correct_answer,
+                                "new_answer": question.correct_answer,
+                            }
+                        )
+
                 options_to_create = []
                 opt_idx = 0
                 for opt in q_data["options"]:
@@ -400,12 +439,32 @@ class ExamEditorView(APIView):
             exam.current_version = next_version_number
             exam.save()
 
+            regrade_queued = False
+            if eligible and answer_changes:
+                from apps.attempts.tasks import regrade_exam_attempts_task
+
+                exam_id_str = str(exam.id)
+                actor_id = request.user.id
+                changes_snapshot = list(answer_changes)
+                transaction.on_commit(
+                    lambda: regrade_exam_attempts_task.delay(
+                        exam_id_str,
+                        changes_snapshot,
+                        actor_id,
+                    )
+                )
+                regrade_queued = True
+
         try:
             cache.delete(FEATURED_EXAMS_CACHE_KEY)
         except Exception:
             logger.warning("Không thể xóa cache featured exams", exc_info=True)
 
-        return Response(self._build_editor_payload(exam, request), status=status.HTTP_200_OK)
+        payload = self._build_editor_payload(exam, request)
+        payload["regrade_queued"] = regrade_queued
+        payload["answer_changes_count"] = len(answer_changes) if eligible else 0
+        payload["regrade_blocked"] = regrade_requested and not eligible
+        return Response(payload, status=status.HTTP_200_OK)
 
 
 class ExamEditorAnswerFileView(APIView):

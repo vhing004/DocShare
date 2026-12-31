@@ -15,6 +15,7 @@ class NotificationType(models.TextChoices):
     COMMENT_REPLY = "comment_reply", "Phản hồi từ tác giả"
     COMMENT_LIKE = "comment_like", "Tác giả đã thích bình luận"
     MODERATION_ACTION = "moderation_action", "Thông báo kiểm duyệt"
+    REGRADE_RESULT = "regrade_result", "Kết quả chấm lại bài thi"
 
 
 class Notification(TimeStampedModel):

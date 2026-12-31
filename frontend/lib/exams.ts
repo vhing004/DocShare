@@ -113,6 +113,9 @@ export interface ExamEditorPayload {
   exam: PublishedExam
   version: number
   questions: ExamEditorQuestion[]
+  regrade_queued?: boolean
+  regrade_blocked?: boolean
+  answer_changes_count?: number
 }
 
 export interface ExamEditorSavePayload {
@@ -127,6 +130,7 @@ export interface ExamEditorSavePayload {
   shuffle_options: boolean
   show_answer_immediately: boolean
   change_note?: string
+  regrade_previous_attempts?: boolean
   questions: ExamEditorQuestion[]
 }
 

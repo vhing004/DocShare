@@ -171,6 +171,7 @@ class ExamOptionWriteSerializer(serializers.Serializer):
 class QuestionWriteSerializer(serializers.Serializer):
     """Serializer ghi câu hỏi khi cập nhật đề thi thành phiên bản mới."""
 
+    id = serializers.IntegerField(min_value=1, required=False)
     content = serializers.CharField()
     question_type = serializers.ChoiceField(
         choices=QuestionType.choices, default=QuestionType.SINGLE_CHOICE
@@ -218,6 +219,7 @@ class ExamEditorSaveSerializer(serializers.Serializer):
     change_note = serializers.CharField(
         max_length=255, required=False, allow_blank=True, default=""
     )
+    regrade_previous_attempts = serializers.BooleanField(required=False, default=False)
     questions = QuestionWriteSerializer(many=True)
 
     def validate_title(self, value: str) -> str:

@@ -211,7 +211,9 @@ def create_report_and_check_autohide(
         metadata={"report_id": report.pk, "target_type": target_type, "reason": reason},
     )
 
-    if owner is not None and reason == ReportReason.MISLEADING:
+    if owner is not None and (
+        reason == ReportReason.MISLEADING or target_type == ReportTargetType.QUESTION
+    ):
         exam_id = (
             str(target_obj.exam_version.exam_id)
             if target_type == ReportTargetType.QUESTION
@@ -221,13 +223,19 @@ def create_report_and_check_autohide(
             else ""
         )
         target_edit_url = f"/exams/{exam_id}/edit" if exam_id else "/exams/mine"
+        title = (
+            "Có góp ý báo lỗi đáp án trên đề thi của bạn"
+            if reason == ReportReason.MISLEADING
+            else "Có báo lỗi câu hỏi trên đề thi của bạn"
+        )
         create_notification(
             recipient=owner,
             notification_type=NotificationType.ANSWER_FEEDBACK,
-            title="Có góp ý báo lỗi đáp án trên đề thi của bạn",
-            message=description.strip() or "Người làm bài đã báo lỗi đáp án hoặc nội dung câu hỏi.",
+            title=title,
+            message=description.strip()
+            or f"Người dùng đã báo lỗi câu hỏi ({report.get_reason_display()}).",
             target_url=target_edit_url,
-            metadata={"report_id": report.pk, "exam_id": exam_id},
+            metadata={"report_id": report.pk, "exam_id": exam_id, "target_type": target_type},
         )
 
     return report, auto_hidden_now

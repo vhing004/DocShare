@@ -6,6 +6,7 @@ export type NotificationType =
   | 'exam_review_pending'
   | 'exam_review_result'
   | 'answer_feedback'
+  | 'regrade_result'
   | 'question_comment'
   | 'comment_reply'
   | 'comment_like'
