@@ -39,7 +39,7 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_DB: docshare_test
+          POSTGRES_DB: docshare_ci
           POSTGRES_USER: docshare
           POSTGRES_PASSWORD: docshare_dev
         options: >-
@@ -72,12 +72,12 @@ jobs:
       - name: Install dependencies
         run: pip install -r backend/requirements/dev.txt
 
-      - name: Run tests
+      - name: Check Django, apply migrations and run tests
         working-directory: backend
         env:
           DJANGO_SETTINGS_MODULE: config.settings.dev
           SECRET_KEY: ci-test-secret-key-not-for-production
-          DB_NAME: docshare_test
+          DB_NAME: docshare_ci
           DB_USER: docshare
           DB_PASSWORD: docshare_dev
           DB_HOST: localhost
@@ -88,7 +88,13 @@ jobs:
           MINIO_ACCESS_KEY: minioadmin
           MINIO_SECRET_KEY: minioadmin123
           GEMINI_API_KEY: fake-key-for-ci
-        run: pytest --tb=short -q
+          LITELLM_LOCAL_MODEL_COST_MAP: "True"
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+          python manage.py migrate --noinput
+          python manage.py migrate --check
+          pytest --tb=short -q
 
   # ============================================================
   # Frontend: Type check + Lint
