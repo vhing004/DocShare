@@ -24,6 +24,24 @@ const sampleQuestion: ParsedQuestion = {
 }
 
 describe('QuestionEditorCard', () => {
+  it.each([['A','B'],['C',''],['D','C']])('giữ đúng nội dung sau khi xóa %s', (remove, expected) => {
+    const onChange = vi.fn()
+    const options = ['A','B','C','D'].map((label, index) => ({
+      id: index + 1, label, content: 'Nội dung ' + label,
+      order_index: index + 1, is_correct: label === 'C',
+    }))
+    render(
+      <QuestionEditorCard question={{ ...sampleQuestion, options, correct_answer: 'C' }}
+        displayIndex={1} isSelected canMoveUp={false} canMoveDown={false} canMergeNext={false}
+        onSelect={vi.fn()} onChange={onChange} onToggleSkip={vi.fn()} onMergeNext={vi.fn()}
+        onMove={vi.fn()} onAddAfter={vi.fn()} onDelete={vi.fn()} />
+    )
+    fireEvent.click(screen.getByTitle('Xóa phương án ' + remove))
+    const patch = onChange.mock.calls[0][1]
+    expect(patch.correct_answer).toBe(expected)
+    if (expected) expect(patch.options).toContainEqual({label: expected, content: 'Nội dung C'})
+  })
+
   it('hiển thị nội dung, trang gốc và gọi onChange khi đổi đáp án đúng', () => {
     const onChange = vi.fn()
     const onToggleSkip = vi.fn()

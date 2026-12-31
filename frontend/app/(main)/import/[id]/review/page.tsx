@@ -22,6 +22,7 @@ import {
   QuestionEditorCard,
   type QuestionSaveState,
 } from '@/components/imports/QuestionEditorCard'
+import { createQuestionSaveQueue } from '@/lib/question-save-queue'
 import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import {
   createImportQuestion,
@@ -66,8 +67,34 @@ export default function ImportReviewPage() {
   const [isAnswerModalOpen, setIsAnswerModalOpen] = useState(false)
   const [publishedExam, setPublishedExam] = useState<PublishedExam | null>(null)
 
-  const timersRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({})
-  const pendingPatchRef = useRef<Record<number, ParsedQuestionWritePayload>>({})
+  const busy = useRef(false)
+  const [blocking, setBlocking] = useState(false)
+  const saves = useMemo(() => createQuestionSaveQueue(
+    (id, patch) => updateImportQuestion(sessionId, id, patch),
+    (updated) => {
+      setQuestions((prev) => prev.map((q) => q.id === updated.id ? updated : q))
+      setSaveStates((prev) => ({ ...prev, [updated.id]: 'saved' }))
+    },
+    (id, err) => {
+      setSaveStates((prev) => ({ ...prev, [id]: 'error' }))
+      setActionError(extractImportError(err))
+    }
+  ), [sessionId])
+
+  useEffect(() => () => saves.cancel(), [saves])
+
+  const afterSaving = async (action: () => void | Promise<void>) => {
+    if (busy.current) return
+    busy.current = true
+    setBlocking(true)
+    setActionError('')
+    try {
+      if (await saves.flushAll()) await action()
+    } finally {
+      busy.current = false
+      setBlocking(false)
+    }
+  }
 
   const loadAllQuestions = useCallback(async () => {
     const collected: ParsedQuestion[] = []
@@ -121,31 +148,10 @@ export default function ImportReviewPage() {
     }
     init()
 
-    const timers = timersRef.current
     return () => {
       active = false
-      Object.values(timers).forEach(clearTimeout)
     }
   }, [authLoading, user, sessionId, loadAllQuestions])
-
-  const flushSaveQuestion = useCallback(
-    async (questionId: number) => {
-      const patch = pendingPatchRef.current[questionId]
-      if (!patch) return
-      delete pendingPatchRef.current[questionId]
-
-      setSaveStates((prev) => ({ ...prev, [questionId]: 'saving' }))
-      try {
-        const updated = await updateImportQuestion(sessionId, questionId, patch)
-        setQuestions((prev) => prev.map((q) => (q.id === questionId ? updated : q)))
-        setSaveStates((prev) => ({ ...prev, [questionId]: 'saved' }))
-      } catch (err) {
-        setSaveStates((prev) => ({ ...prev, [questionId]: 'error' }))
-        setActionError(extractImportError(err))
-      }
-    },
-    [sessionId]
-  )
 
   const handleQuestionChange = useCallback(
     (questionId: number, patch: ParsedQuestionWritePayload) => {
@@ -182,35 +188,11 @@ export default function ImportReviewPage() {
         })
       )
 
-      pendingPatchRef.current[questionId] = {
-        ...pendingPatchRef.current[questionId],
-        ...patch,
-      }
-
-      if (timersRef.current[questionId]) {
-        clearTimeout(timersRef.current[questionId])
-      }
-      timersRef.current[questionId] = setTimeout(() => {
-        flushSaveQuestion(questionId)
-      }, 800)
+      setSaveStates((prev) => ({ ...prev, [questionId]: 'saving' }))
+      saves.schedule(questionId, patch)
     },
-    [flushSaveQuestion]
+    [saves]
   )
-
-  const handleToggleSkip = async (questionId: number, nextSkipped: boolean) => {
-    setActionError('')
-    setSaveStates((prev) => ({ ...prev, [questionId]: 'saving' }))
-    try {
-      const updated = await updateImportQuestion(sessionId, questionId, {
-        is_skipped: nextSkipped,
-      })
-      setQuestions((prev) => prev.map((q) => (q.id === questionId ? updated : q)))
-      setSaveStates((prev) => ({ ...prev, [questionId]: 'saved' }))
-    } catch (err) {
-      setSaveStates((prev) => ({ ...prev, [questionId]: 'error' }))
-      setActionError(extractImportError(err))
-    }
-  }
 
   const handleAddQuestion = async (afterQuestionId?: number) => {
     setActionError('')
@@ -262,7 +244,6 @@ export default function ImportReviewPage() {
     const reordered = [...questions]
     const [moved] = reordered.splice(idx, 1)
     reordered.splice(swapIdx, 0, moved)
-    setQuestions(reordered)
 
     try {
       const updated = await reorderImportQuestions(
@@ -311,23 +292,15 @@ export default function ImportReviewPage() {
     [questions, selectedQuestionId]
   )
 
-  const flushAllPending = useCallback(async () => {
-    Object.values(timersRef.current).forEach(clearTimeout)
-    timersRef.current = {}
-    const pendingIds = Object.keys(pendingPatchRef.current).map(Number)
-    if (pendingIds.length > 0) {
-      await Promise.all(pendingIds.map((id) => flushSaveQuestion(id)))
-    }
-  }, [flushSaveQuestion])
-
   const isReviewActive = Boolean(
     session && !publishedExam && !session.published_exam && !loading && !error
   )
+  const saveFailed = Object.values(saveStates).includes('error')
   const isAnySaving = Object.values(saveStates).some((state) => state === 'saving')
 
   const leaveGuard = useLeaveGuard({
     when: isReviewActive,
-    onSaveBeforeLeave: flushAllPending,
+    onSaveBeforeLeave: () => busy.current ? Promise.resolve(false) : saves.flushAll(),
   })
 
   if (loading) {
@@ -384,12 +357,12 @@ export default function ImportReviewPage() {
             </span>
             <span
               className={`rounded-full px-2.5 py-0.5 font-medium ${
-                isAnySaving
+                saveFailed ? 'bg-red-50 text-red-700' : isAnySaving
                   ? 'bg-blue-50 text-blue-700'
                   : 'bg-emerald-50 text-emerald-700'
               }`}
             >
-              {isAnySaving ? 'Đang lưu tự động...' : 'Đã lưu tự động'}
+              {saveFailed ? 'Chưa lưu được' : isAnySaving ? 'Đang lưu tự động...' : 'Đã lưu tự động'}
             </span>
           </div>
         </div>
@@ -397,7 +370,8 @@ export default function ImportReviewPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setIsAnswerModalOpen(true)}
+            disabled={blocking}
+            onClick={() => afterSaving(() => setIsAnswerModalOpen(true))}
             className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
           >
             <FileKey2 className="h-4 w-4" />
@@ -406,7 +380,8 @@ export default function ImportReviewPage() {
 
           <button
             type="button"
-            onClick={() => handleAddQuestion()}
+            disabled={blocking}
+            onClick={() => afterSaving(() => handleAddQuestion())}
             className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
             <Plus className="h-4 w-4" />
@@ -424,7 +399,8 @@ export default function ImportReviewPage() {
           ) : (
             <button
               type="button"
-              onClick={() => setIsPublishOpen(true)}
+              disabled={blocking || saveFailed}
+              onClick={() => afterSaving(() => setIsPublishOpen(true))}
               className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
             >
               <Rocket className="h-4 w-4" />
@@ -452,6 +428,13 @@ export default function ImportReviewPage() {
         </div>
       )}
 
+      {saveFailed && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          Còn thay đổi chưa lưu. Hãy thử lại trước khi xuất bản.
+          <button type="button" disabled={blocking} className="ml-3 underline"
+            onClick={() => afterSaving(() => undefined)}>Thử lưu lại</button>
+        </div>
+      )}
       {actionError && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {actionError}
@@ -518,7 +501,7 @@ export default function ImportReviewPage() {
               Không có câu hỏi nào thuộc bộ lọc này.
             </div>
           ) : (
-            <div className="space-y-4">
+            <fieldset disabled={blocking || isPublishOpen || isAnswerModalOpen} className="min-w-0 space-y-4">
               {filteredQuestions.map((q) => {
                 const realIdx = questions.findIndex((item) => item.id === q.id)
                 return (
@@ -533,15 +516,15 @@ export default function ImportReviewPage() {
                     saveState={saveStates[q.id]}
                     onSelect={() => setSelectedQuestionId(q.id)}
                     onChange={handleQuestionChange}
-                    onToggleSkip={handleToggleSkip}
-                    onMergeNext={handleMergeNext}
-                    onMove={handleMoveQuestion}
-                    onAddAfter={(id) => handleAddQuestion(id)}
-                    onDelete={handleDeleteQuestion}
+                    onToggleSkip={(id, skipped) => handleQuestionChange(id, { is_skipped: skipped })}
+                    onMergeNext={(id) => afterSaving(() => handleMergeNext(id))}
+                    onMove={(id, dir) => afterSaving(() => handleMoveQuestion(id, dir))}
+                    onAddAfter={(id) => afterSaving(() => handleAddQuestion(id))}
+                    onDelete={(id) => afterSaving(() => handleDeleteQuestion(id))}
                   />
                 )
               })}
-            </div>
+            </fieldset>
           )}
         </div>
       </div>

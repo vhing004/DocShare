@@ -6,7 +6,7 @@ interface UseLeaveGuardOptions {
   /** Bật/tắt cơ chế chặn rời trang. */
   when: boolean
   /** Callback tùy chọn chạy khi người dùng chọn "Lưu & Thoát". */
-  onSaveBeforeLeave?: () => Promise<void> | void
+  onSaveBeforeLeave?: () => Promise<void | boolean> | void
 }
 
 interface UseLeaveGuardReturn {
@@ -133,12 +133,15 @@ export function useLeaveGuard({
     }
     setIsSaving(true)
     try {
-      await onSaveBeforeLeave()
+      if ((await onSaveBeforeLeave()) === false) {
+        handleStay()
+        return
+      }
       executeLeave()
     } finally {
       setIsSaving(false)
     }
-  }, [onSaveBeforeLeave, executeLeave])
+  }, [onSaveBeforeLeave, executeLeave, handleStay])
 
   return {
     isModalOpen,

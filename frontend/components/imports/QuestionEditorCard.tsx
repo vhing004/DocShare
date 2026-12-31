@@ -77,9 +77,9 @@ export function QuestionEditorCard({
       label: OPTION_LABELS[idx] ?? opt.label,
       content: opt.content,
     }))
-    const removedLabel = question.options[optIndex]?.label
-    const nextCorrect =
-      removedLabel === question.correct_answer ? '' : question.correct_answer
+    // Follow the selected option when labels shift after a deletion.
+    const selectedIndex = filtered.findIndex((opt) => opt.label === question.correct_answer)
+    const nextCorrect = relabeled[selectedIndex]?.label ?? ''
     onChange(question.id, { options: relabeled, correct_answer: nextCorrect })
   }
 
