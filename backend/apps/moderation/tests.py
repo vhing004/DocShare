@@ -312,3 +312,85 @@ class ModerationFlowTests(APITestCase):
         )
         self.assertTrue(AdminLog.objects.filter(action="user.role_change").exists())
         self.assertTrue(AdminLog.objects.filter(action="user.ban").exists())
+
+    def test_open_report_count_matches_dashboard_filter(self):
+        for reporter, state in zip(self.reporters, ReportStatus.values, strict=False):
+            self.client.force_authenticate(reporter)
+            result = self.client.post(
+                reverse("report-create"),
+                {
+                    "target_type": "exam",
+                    "target_id": str(self.exam.pk),
+                    "reason": ReportReason.SPAM,
+                },
+                format="json",
+            )
+            self.assertEqual(result.status_code, 201)
+            Report.objects.filter(reporter=reporter).update(status=state)
+        self.client.force_authenticate(self.moderator)
+        stats = self.client.get(reverse("moderation-stats")).data
+        reports = self.client.get(reverse("moderation-report-queue"), {"status": "active"}).data
+        self.assertEqual(stats["pending_reports"], 2)
+        self.assertEqual(reports["count"], stats["pending_reports"])
+        self.assertEqual({r["status"] for r in reports["results"]}, {"pending", "reviewing"})
+        self.assertIsNotNone(stats["oldest_report_at"])
+
+    def test_dashboard_permissions_follow_current_role_with_same_access_token(self):
+        from rest_framework_simplejwt.tokens import AccessToken
+
+        token = AccessToken.for_user(self.moderator)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+        for role, shared, admin_only in (
+            (UserRole.ADMIN, 200, 200),
+            (UserRole.MODERATOR, 200, 403),
+            (UserRole.MEMBER, 403, 403),
+        ):
+            User.objects.filter(pk=self.moderator.pk).update(role=role)
+            for name, expected in (
+                ("moderation-stats", shared),
+                ("moderation-report-queue", shared),
+                ("moderation-exam-queue", shared),
+                ("moderation-logs", admin_only),
+                ("admin-user-list", admin_only),
+            ):
+                with self.subTest(role=role, endpoint=name):
+                    self.assertEqual(self.client.get(reverse(name)).status_code, expected)
+
+    def test_dashboard_counts_all_pending_exams_and_enforces_access(self):
+        from apps.attempts.models import Attempt, AttemptStatus
+        from apps.exams.models import ExamReviewStatus
+
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.get("/api/moderation/stats/").status_code, 403)
+        self.client.force_authenticate(self.moderator)
+        for total in (0, 1, 20, 21, 43):
+            count = Exam.objects.filter(review_status=ExamReviewStatus.PENDING_REVIEW).count()
+            Exam.objects.bulk_create(
+                [
+                    Exam(
+                        owner=self.owner,
+                        title=f"Chờ {i}",
+                        review_status=ExamReviewStatus.PENDING_REVIEW,
+                    )
+                    for i in range(count, total)
+                ]
+            )
+            stats = self.client.get("/api/moderation/stats/").data
+            self.assertEqual(stats["pending_exams"], total)
+            first = self.client.get("/api/moderation/exams/").data
+            self.assertEqual(first["count"], total)
+            self.assertEqual(len(first["results"]), min(20, total))
+        last = self.client.get("/api/moderation/exams/?page=3").data["results"]
+        self.assertEqual(len(last), 3)
+        url = f"/api/moderation/exams/{last[0]['id']}/review/"
+        self.assertEqual(self.client.post(url, {"decision": "approve"}).status_code, 200)
+        self.assertEqual(len(self.client.get("/api/moderation/exams/?page=3").data["results"]), 2)
+        for state in AttemptStatus.values:
+            Attempt.objects.create(
+                user=self.owner, exam=self.exam, exam_version=self.exam_version, status=state
+            )
+        stats = self.client.get("/api/moderation/stats/").data
+        self.assertEqual(stats["pending_exams"], 42)
+        self.assertEqual(stats["total_attempts"], 3)
+        self.assertEqual(stats["finished_attempts"], 2)
+        self.assertEqual(stats["in_progress_attempts"], 1)

@@ -23,6 +23,7 @@ from apps.moderation.serializers import (
     ReportSerializer,
 )
 from apps.moderation.services import (
+    ACTIVE_REPORT_STATUSES,
     create_report_and_check_autohide,
     get_moderation_stats,
     process_report,
@@ -80,7 +81,7 @@ class MyReportListView(generics.ListAPIView):
             Report.objects.filter(reporter=self.request.user)
             .select_related("reporter", "resolved_by", "content_type")
             .prefetch_related("target")
-            .order_by("-created_at")
+            .order_by("-created_at", "-pk")
         )
 
 
@@ -94,10 +95,12 @@ class ModerationReportQueueView(generics.ListAPIView):
         qs = (
             Report.objects.select_related("reporter", "resolved_by", "content_type")
             .prefetch_related("target")
-            .order_by("-priority", "-created_at")
+            .order_by("-priority", "-created_at", "-pk")
         )
         status_filter = self.request.query_params.get("status")
-        if status_filter:
+        if status_filter == "active":
+            qs = qs.filter(status__in=ACTIVE_REPORT_STATUSES)
+        elif status_filter:
             qs = qs.filter(status=status_filter)
         target_type = self.request.query_params.get("target_type")
         if target_type:
@@ -157,7 +160,7 @@ class AdminLogListView(generics.ListAPIView):
     serializer_class = AdminLogSerializer
 
     def get_queryset(self):
-        qs = AdminLog.objects.select_related("actor").order_by("-created_at")
+        qs = AdminLog.objects.select_related("actor").order_by("-created_at", "-pk")
         action = self.request.query_params.get("action")
         if action:
             qs = qs.filter(action=action)
@@ -171,7 +174,7 @@ class AdminUserListView(generics.ListAPIView):
     serializer_class = AdminUserListSerializer
 
     def get_queryset(self):
-        qs = User.objects.order_by("-date_joined")
+        qs = User.objects.order_by("-date_joined", "-pk")
         q = (self.request.query_params.get("q") or "").strip()
         if q:
             qs = qs.filter(
@@ -235,7 +238,7 @@ class ModerationExamQueueView(generics.ListAPIView):
         review_status = self.request.query_params.get(
             "review_status", ExamReviewStatus.PENDING_REVIEW
         ).strip()
-        qs = Exam.objects.select_related("owner").order_by("-updated_at")
+        qs = Exam.objects.select_related("owner").order_by("-updated_at", "-pk")
         if review_status and review_status != "all":
             qs = qs.filter(review_status=review_status)
         return qs

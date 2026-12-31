@@ -86,7 +86,7 @@ export async function reviewModerationExam(
 }
 
 export async function listModerationReports(params?: {
-  status?: ReportStatus | ''
+  status?: ReportStatus | 'active' | ''
   target_type?: ReportTargetType | ''
   reason?: ReportReason | ''
   page?: number

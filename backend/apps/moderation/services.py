@@ -6,15 +6,15 @@ from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Min, Q
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from apps.accounts.models import ROLE_HIERARCHY, User, UserRole
 from apps.accounts.services import revoke_all_user_tokens
-from apps.attempts.models import Attempt
+from apps.attempts.models import Attempt, AttemptStatus
 from apps.documents.models import Document, DocumentVisibility
-from apps.exams.models import Exam, ExamStatus, Question
+from apps.exams.models import Exam, ExamReviewStatus, ExamStatus, Question
 from apps.moderation.models import (
     AdminLog,
     Report,
@@ -509,25 +509,38 @@ def has_active_publish_restriction(user: User) -> bool:
 
 def get_moderation_stats() -> dict:
     """Thống kê tổng quan phục vụ quản trị tối thiểu."""
-    seven_days_ago = timezone.now() - timedelta(days=7)
+    now = timezone.now()
+    seven_days_ago = now - timedelta(days=7)
+    attempts = Attempt.objects.aggregate(
+        total_attempts=Count("id"),
+        in_progress_attempts=Count("id", filter=Q(status=AttemptStatus.IN_PROGRESS)),
+        finished_attempts=Count(
+            "id", filter=Q(status__in=[AttemptStatus.SUBMITTED, AttemptStatus.EXPIRED])
+        ),
+    )
+    active_reports = Report.objects.filter(status__in=ACTIVE_REPORT_STATUSES).aggregate(
+        pending_reports=Count("id"),
+        oldest_report_at=Min("created_at"),
+        auto_hidden_reports=Count("id", filter=Q(auto_hidden_triggered=True)),
+    )
     return {
-        "pending_reports": Report.objects.filter(status__in=ACTIVE_REPORT_STATUSES).count(),
+        **active_reports,
         "resolved_reports_7d": Report.objects.filter(
             status__in=[ReportStatus.RESOLVED, ReportStatus.DISMISSED],
             resolved_at__gte=seven_days_ago,
         ).count(),
-        "auto_hidden_reports": Report.objects.filter(
-            status__in=ACTIVE_REPORT_STATUSES,
-            auto_hidden_triggered=True,
+        "active_warnings": Warning.objects.filter(
+            Q(expires_at__isnull=True) | Q(expires_at__gt=now), is_active=True
         ).count(),
-        "active_warnings": Warning.objects.filter(is_active=True).count(),
         "total_users": User.objects.filter(is_active=True).count(),
         "public_documents": Document.objects.filter(visibility=DocumentVisibility.PUBLIC).count(),
         "public_exams": Exam.objects.filter(
             visibility=DocumentVisibility.PUBLIC,
             status=ExamStatus.PUBLISHED,
         ).count(),
-        "total_attempts": Attempt.objects.count(),
+        "pending_exams": Exam.objects.filter(review_status=ExamReviewStatus.PENDING_REVIEW).count(),
+        "as_of": now.isoformat(),
+        **attempts,
     }
 
 

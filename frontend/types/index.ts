@@ -540,6 +540,11 @@ export interface ModerationReport {
 }
 
 export interface ModerationStats {
+  pending_exams: number
+  oldest_report_at: string | null
+  as_of: string
+  finished_attempts: number
+  in_progress_attempts: number
   pending_reports: number
   resolved_reports_7d: number
   auto_hidden_reports: number

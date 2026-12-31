@@ -124,13 +124,13 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Content */}
-      <div className="flex flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-line bg-surface px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-ink">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-ink">
               {isAdmin ? 'ADMIN' : 'MODERATOR'}
             </span>
-            <span className="text-sm font-medium text-ink">
+            <span className="truncate text-sm font-medium text-ink" title={user.display_name || user.email}>
               {user.display_name || user.email}
             </span>
           </div>
