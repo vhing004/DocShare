@@ -27,6 +27,7 @@ from apps.imports.services.parser import (
     AnswerMatcher,
     extract_answer_pairs_from_lines,
     extract_answer_pairs_from_tables,
+    merge_answers,
     parse_extracted_document,
 )
 from apps.imports.services.scorer import score_question
@@ -111,9 +112,9 @@ def _extract_external_answers(answer_bytes: bytes, answer_filename: str) -> dict
         doc = extract_pdf(answer_bytes)
     else:
         doc = extract_docx(answer_bytes)
-    answers = extract_answer_pairs_from_tables(doc.tables)
-    answers.update(extract_answer_pairs_from_lines(doc.all_lines))
-    return answers
+    return merge_answers(
+        extract_answer_pairs_from_tables(doc.tables), extract_answer_pairs_from_lines(doc.all_lines)
+    )
 
 
 @shared_task(bind=True, max_retries=2)

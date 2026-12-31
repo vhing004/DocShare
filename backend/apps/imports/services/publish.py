@@ -65,6 +65,8 @@ def publish_import_session(session: ImportSession, user, config: PublishExamConf
             invalid_content_indices.append(idx)
 
         valid_labels = {opt.label.upper() for opt in non_empty_opts}
+        if len(valid_labels) != len(non_empty_opts):
+            validation_errors.append(f"Câu {idx} có nhãn phương án trùng nhau.")
         if not q.correct_answer or q.correct_answer.upper() not in valid_labels:
             missing_answer_indices.append(idx)
 

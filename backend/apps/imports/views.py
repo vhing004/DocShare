@@ -1,4 +1,5 @@
 import logging
+from collections import Counter
 from pathlib import Path
 
 from django.conf import settings
@@ -605,6 +606,13 @@ class ImportSessionAnswerFileView(APIView):
         answer_file.seek(0)
         try:
             answers_map = _extract_external_answers(answer_bytes, answer_file.name)
+            conflicts = sorted(n for n, value in answers_map.items() if not value)
+            if conflicts:
+                numbers = ", ".join(map(str, conflicts))
+                return Response(
+                    {"detail": f"Tệp có đáp án mâu thuẫn ở câu {numbers}. Vui lòng kiểm tra lại."},
+                    status=400,
+                )
         except Exception as exc:
             logger.warning("Không thể trích xuất file đáp án %s: %s", answer_file.name, exc)
             return Response(
@@ -620,17 +628,39 @@ class ImportSessionAnswerFileView(APIView):
             .order_by("order_index", "id")
         )
 
+        numbers = Counter(q.question_number or idx for idx, q in enumerate(questions, 1))
+        duplicates = sorted(n for n in answers_map if numbers[n] > 1)
+        if duplicates:
+            labels = ", ".join(map(str, duplicates))
+            return Response(
+                {"detail": f"Đề có số câu trùng ({labels}). Hãy chọn đáp án cho từng câu."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         matched = []
         fill_missing_count = 0
         overwrite_count = 0
 
         for idx, q in enumerate(questions, start=1):
             q_num = q.question_number or idx
-            new_ans = answers_map.get(q_num) or answers_map.get(idx)
+            new_ans = answers_map.get(q_num)
             if not new_ans:
                 continue
             current_ans = (q.correct_answer or "").strip().upper()
             will_update = (not current_ans) or (mode == "overwrite" and current_ans != new_ans)
+            if (
+                will_update
+                and sum(
+                    1
+                    for opt in q.options.all()
+                    if opt.label.upper() == new_ans and opt.content.strip()
+                )
+                != 1
+            ):
+                return Response(
+                    {"detail": f"Câu {q_num} không có duy nhất một phương án {new_ans} hợp lệ."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             if not current_ans:
                 fill_missing_count += 1
             elif current_ans != new_ans:

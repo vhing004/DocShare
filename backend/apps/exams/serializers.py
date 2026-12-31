@@ -190,6 +190,8 @@ class QuestionWriteSerializer(serializers.Serializer):
         if len(non_empty_opts) < 2:
             raise serializers.ValidationError("Mỗi câu hỏi cần ít nhất 2 phương án có nội dung.")
         valid_labels = {opt["label"].strip().upper() for opt in non_empty_opts}
+        if len(valid_labels) != len(non_empty_opts):
+            raise serializers.ValidationError("Nhãn các phương án trong một câu không được trùng.")
         correct = (attrs.get("correct_answer") or "").strip().upper()
         if not correct or correct not in valid_labels:
             raise serializers.ValidationError("Đáp án đúng phải khớp với một phương án hợp lệ.")

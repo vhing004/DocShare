@@ -100,6 +100,14 @@ def test_publish_import_session_blocks_public_with_red_questions_and_succeeds_af
     q2.is_skipped = True
     q2.save(update_fields=["is_skipped"])
 
+    duplicate = QuestionOption.objects.create(
+        question=q1, order_index=5, label="a", content="Phương án khác"
+    )
+    invalid = client.post(f"/api/imports/{session.id}/publish/", data=payload, format="json")
+    assert invalid.status_code == status.HTTP_400_BAD_REQUEST
+    assert "trùng" in invalid.data["errors"][0]
+    duplicate.delete()
+
     ok_res = client.post(f"/api/imports/{session.id}/publish/", data=payload, format="json")
     assert ok_res.status_code == status.HTTP_201_CREATED
     assert ok_res.data["title"] == "Đề thi thử Vật lý 12"

@@ -15,6 +15,8 @@ def score_question(question: ParsedQuestionData) -> tuple[float, str, list[str]]
     """
     Tính điểm tin cậy (0.0 -> 1.0), mức độ (high/medium/low) và danh sách lý do.
     """
+    if question.answer_warning:
+        return 0.0, "low", [question.answer_warning]
     score = 0.70
     reasons: list[str] = []
 

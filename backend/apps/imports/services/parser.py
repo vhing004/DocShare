@@ -1,4 +1,5 @@
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 
 from .extractors import ExtractedDocument, ExtractedLine, ExtractedTable
@@ -31,7 +32,7 @@ RE_SOLUTION_CHOICE = re.compile(
 )
 
 # Regex nhận diện cặp số-đáp án trong bảng/danh sách đáp án: "1-A", "1.A", "1: A", "1 A"
-RE_ANSWER_PAIR = re.compile(r"(?<!\d)(\d{1,3})\s*[-.: ]\s*([A-F])(?![A-Za-z0-9])", re.IGNORECASE)
+RE_ANSWER_PAIR = re.compile(r"(?<!\w)(\d{1,3})\s*[-.: ]\s*([A-F])(?!\w)", re.IGNORECASE)
 
 
 @dataclass
@@ -55,6 +56,7 @@ class ParsedQuestionData:
     answer_source: str = "none"
     explanation: str = ""
     source_page: int | None = None
+    answer_warning: str = ""
 
 
 @dataclass
@@ -112,48 +114,67 @@ def _split_inline_options(text: str) -> list[tuple[str, str, bool]] | None:
     return options
 
 
+def _add_answer(answers: dict[int, str], number: int, label: str) -> None:
+    """Giữ khóa rỗng khi các nguồn mâu thuẫn, kể cả khi gặp lại nhãn đầu."""
+    if 1 <= number <= 200:
+        label = label.upper()
+        answers[number] = label if answers.get(number, label) == label else ""
+
+
+def merge_answers(*sources: dict[int, str]) -> dict[int, str]:
+    result: dict[int, str] = {}
+    for source in sources:
+        for number, label in source.items():
+            _add_answer(result, number, label)
+    return result
+
+
+def _read_answer_row(text: str, answers: dict[int, str]) -> None:
+    # Chỉ đọc dòng có cấu trúc đáp án. Không quét số trong đoạn văn, tiêu đề, căn cứ.
+    text = re.sub(r"^đáp án\s*:\s*", "", text.strip(), flags=re.I)
+    pairs = list(RE_ANSWER_PAIR.finditer(text))
+    if not pairs:
+        return
+    previous = 0
+    for pair in pairs:
+        gap = text[previous : pair.start()].strip(" \t,;|.")
+        if gap.lower() not in ("", "câu", "question"):
+            return
+        previous = pair.end()
+    if text[previous:].strip(" \t,;|.") and not (
+        len(pairs) == 1 and re.match(r"^(câu|question)\s+\d+\s*[:.)-]", text, re.I)
+    ):
+        return
+    for pair in pairs:
+        _add_answer(answers, int(pair[1]), pair[2])
+
+
 def extract_answer_pairs_from_tables(tables: list[ExtractedTable]) -> dict[int, str]:
-    """Trích xuất bảng đáp án dạng table (vd: cột câu | đáp án hoặc các ô '1-A')."""
     answers: dict[int, str] = {}
     for table in tables:
         for row in table.rows:
-            # Trường hợp ô dạng "1-A" / "1.A"
             for cell in row:
-                for m in RE_ANSWER_PAIR.finditer(cell):
-                    q_num = int(m.group(1))
-                    if 1 <= q_num <= 200:
-                        answers[q_num] = m.group(2).upper()
-
-            # Trường hợp từng cặp ô cạnh nhau: ["1", "A", "2", "B"]
-            for idx in range(len(row) - 1):
-                c1 = row[idx].strip()
-                c2 = row[idx + 1].strip().upper()
-                if c1.isdigit() and re.fullmatch(r"[A-F]", c2):
-                    q_num = int(c1)
-                    if 1 <= q_num <= 200:
-                        answers[q_num] = c2
-
-        # Trường hợp hàng trên là số câu, hàng dưới là đáp án (2 hàng)
-        for r_idx in range(len(table.rows) - 1):
-            top_row = table.rows[r_idx]
-            bot_row = table.rows[r_idx + 1]
-            if len(top_row) == len(bot_row):
-                for c_top, c_bot in zip(top_row, bot_row):
-                    if c_top.strip().isdigit() and re.fullmatch(r"[A-F]", c_bot.strip().upper()):
-                        q_num = int(c_top.strip())
-                        if 1 <= q_num <= 200:
-                            answers[q_num] = c_bot.strip().upper()
+                _read_answer_row(cell, answers)
+            for number, label in zip(row, row[1:], strict=False):
+                if re.fullmatch(r"[0-9]{1,3}", number.strip()) and re.fullmatch(
+                    r"[A-F]", label.strip(), re.I
+                ):
+                    _add_answer(answers, int(number), label.strip())
+        for top, bottom in zip(table.rows, table.rows[1:], strict=False):
+            if len(top) != len(bottom):
+                continue
+            for number, label in zip(top, bottom, strict=True):
+                if re.fullmatch(r"[0-9]{1,3}", number.strip()) and re.fullmatch(
+                    r"[A-F]", label.strip(), re.I
+                ):
+                    _add_answer(answers, int(number), label.strip())
     return answers
 
 
 def extract_answer_pairs_from_lines(lines: list[ExtractedLine]) -> dict[int, str]:
-    """Trích xuất cặp số câu - đáp án từ danh sách dòng text."""
     answers: dict[int, str] = {}
     for line in lines:
-        for m in RE_ANSWER_PAIR.finditer(line.text):
-            q_num = int(m.group(1))
-            if 1 <= q_num <= 200:
-                answers[q_num] = m.group(2).upper()
+        _read_answer_row(line.text, answers)
     return answers
 
 
@@ -172,6 +193,7 @@ def parse_extracted_document(doc: ExtractedDocument) -> ParseResult:
     in_answer_section = False
     in_solution = False
     last_q_num = 0
+    ended = False
 
     def _finalize_current_question() -> None:
         nonlocal current_q, current_opt, option_format_flags, in_solution
@@ -200,6 +222,12 @@ def parse_extracted_document(doc: ExtractedDocument) -> ParseResult:
         if not text:
             continue
 
+        if re.fullmatch(r"(?:(?:.*[•|–—-])\s*)?Trang\s+\d+(?:\s*/\s*\d+)?", text, re.I):
+            continue
+        if re.fullmatch(r"[-–—= ]*HẾT[-–—=. ]*", text, re.I):
+            _finalize_current_question()
+            ended = True
+            continue
         # 1. Kiểm tra đã vào vùng BẢNG ĐÁP ÁN cuối đề chưa
         if RE_ANSWER_SECTION.match(text):
             _finalize_current_question()
@@ -208,6 +236,9 @@ def parse_extracted_document(doc: ExtractedDocument) -> ParseResult:
 
         if in_answer_section:
             answer_section_lines.append(line)
+            continue
+
+        if ended:
             continue
 
         # 2. Kiểm tra ranh giới câu hỏi mới
@@ -302,8 +333,10 @@ def parse_extracted_document(doc: ExtractedDocument) -> ParseResult:
     _finalize_current_question()
 
     # Trích xuất bảng đáp án cuối đề (từ section đáp án và từ các tables)
-    answer_table = extract_answer_pairs_from_tables(doc.tables)
-    answer_table.update(extract_answer_pairs_from_lines(answer_section_lines))
+    answer_table = merge_answers(
+        extract_answer_pairs_from_tables(doc.tables),
+        extract_answer_pairs_from_lines(answer_section_lines),
+    )
 
     return ParseResult(
         questions=questions,
@@ -313,66 +346,57 @@ def parse_extracted_document(doc: ExtractedDocument) -> ParseResult:
 
 
 class AnswerMatcher:
-    """Ghép đáp án đúng cho danh sách câu hỏi theo thứ tự ưu tiên."""
+    """Đối chiếu các nguồn trước khi gán đáp án."""
 
     @staticmethod
     def match(
         parse_result: ParseResult,
         external_answers: dict[int, str] | None = None,
     ) -> list[str]:
-        """
-        Ghép đáp án theo thứ tự ưu tiên:
-        1. Tệp đáp án riêng (external_answers)
-        2. Bảng đáp án cuối đề (parse_result.answer_table)
-        3. Đánh dấu trực tiếp trên phương án (* hoặc định dạng nổi bật)
-        4. Từ khóa trong lời giải
-        Trả về danh sách cảnh báo (nếu số đáp án lệch số câu hỏi).
-        """
+        """Chỉ gán đáp án khi các nguồn có cùng kết luận."""
         warnings = list(parse_result.warnings)
         ext = external_answers or {}
         table = parse_result.answer_table
         questions = parse_result.questions
-
-        if ext and len(ext) != len(questions):
-            warnings.append(
-                f"Số đáp án trong tệp đáp án riêng ({len(ext)}) khác với số câu hỏi tách được ({len(questions)})."
-            )
-        elif table and len(table) != len(questions):
-            warnings.append(
-                f"Số đáp án trong bảng đáp án cuối đề ({len(table)}) khác với số câu hỏi tách được ({len(questions)})."
-            )
+        numbers = Counter(q.question_number or idx for idx, q in enumerate(questions, 1))
+        for source, title in ((ext, "tệp đáp án riêng"), (table, "bảng đáp án cuối đề")):
+            if not source:
+                continue
+            for keys, issue in (
+                (numbers.keys() - source.keys(), "thiếu"),
+                (source.keys() - numbers.keys(), "thừa"),
+            ):
+                if keys:
+                    labels = ", ".join(map(str, sorted(keys)))
+                    warnings.append(f"Trong {title} có khóa {issue} ở câu {labels}.")
 
         for idx, q in enumerate(questions, start=1):
             key = q.question_number or idx
-
-            # 1. Tệp đáp án riêng
-            if key in ext:
-                q.correct_answer = ext[key]
-                q.answer_source = "answer_file"
-                continue
-
-            # 2. Bảng đáp án cuối đề
-            if key in table:
-                q.correct_answer = table[key]
-                q.answer_source = "answer_table"
-                continue
-
-            # 3. Đánh dấu trực tiếp trong phương án
-            marked = [opt.label for opt in q.options if opt.is_marked_correct]
-            if len(marked) == 1:
-                q.correct_answer = marked[0]
-                q.answer_source = "inline_format"
-                continue
-
-            # 4. Từ khóa trong lời giải
-            if q.explanation:
-                m_sol = RE_SOLUTION_CHOICE.search(q.explanation)
-                if m_sol:
-                    q.correct_answer = m_sol.group(1).upper()
-                    q.answer_source = "solution"
-                    continue
-
-            q.correct_answer = ""
-            q.answer_source = "none"
-
+            q.correct_answer, q.answer_source, q.answer_warning = "", "none", ""
+            candidates = []
+            for source, mapping in (("answer_file", ext), ("answer_table", table)):
+                if key in mapping:
+                    candidates.append((source, mapping[key]))
+            for opt in q.options:
+                if opt.is_marked_correct:
+                    candidates.append(("inline_format", opt.label))
+            for match in RE_SOLUTION_CHOICE.finditer(q.explanation):
+                candidates.append(("solution", match[1].upper()))
+            labels = {value for _, value in candidates}
+            if numbers[key] > 1:
+                q.answer_warning = f"Câu {key} trùng số câu, cần chọn lại đáp án."
+            elif len(labels) > 1 or "" in labels:
+                q.answer_warning = f"Câu {key} có đáp án mâu thuẫn, cần chọn lại."
+            elif (
+                candidates
+                and sum(
+                    1 for opt in q.options if opt.label == candidates[0][1] and opt.content.strip()
+                )
+                != 1
+            ):
+                q.answer_warning = f"Câu {key} có đáp án không khớp duy nhất một phương án."
+            elif candidates:
+                q.answer_source, q.correct_answer = candidates[0]
+            if q.answer_warning:
+                warnings.append(q.answer_warning)
         return warnings

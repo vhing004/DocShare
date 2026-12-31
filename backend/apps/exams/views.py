@@ -440,6 +440,13 @@ class ExamEditorAnswerFileView(APIView):
         answer_bytes = answer_file.read()
         try:
             answers_map = _extract_external_answers(answer_bytes, answer_file.name)
+            conflicts = sorted(n for n, value in answers_map.items() if not value)
+            if conflicts:
+                numbers = ", ".join(map(str, conflicts))
+                return Response(
+                    {"detail": f"Tệp có đáp án mâu thuẫn ở câu {numbers}. Vui lòng kiểm tra lại."},
+                    status=400,
+                )
         except Exception as exc:
             logger.warning("Không thể trích xuất file đáp án %s: %s", answer_file.name, exc)
             return Response(

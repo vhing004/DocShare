@@ -2,6 +2,7 @@ import io
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from docx import Document as DocxDocument
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -62,6 +63,47 @@ def _create_completed_session(user, file_classification=FileClassification.PDF_T
             question=q2, label=lbl, content=txt, is_correct=(lbl == "C"), order_index=idx
         )
     return session, q1, q2
+
+
+@pytest.mark.django_db
+def test_answer_file_uses_source_number_and_rejects_ambiguous_updates():
+    user = User.objects.create_user(email="answer-file@example.com", is_email_verified=True)
+    session, q1, q2 = _create_completed_session(user)
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    def upload(*rows, dry_run=False):
+        doc = DocxDocument()
+        for row in rows:
+            doc.add_paragraph(row)
+        stream = io.BytesIO()
+        doc.save(stream)
+        return client.post(
+            f"/api/imports/{session.id}/answer-file/",
+            {
+                "answer_file": SimpleUploadedFile("answers.docx", stream.getvalue()),
+                "mode": "overwrite",
+                "dry_run": dry_run,
+            },
+            format="multipart",
+        )
+
+    q1.question_number = 9
+    q1.save()
+    preview = upload("1-B 2-C", dry_run=True)
+    assert preview.status_code == 200
+    assert [row["question_id"] for row in preview.data["preview"]] == [q2.pk]
+    conflict = upload("9-A", "9-B")
+    assert conflict.status_code == 400 and "mâu thuẫn" in conflict.data["detail"]
+    invalid = upload("9-D")
+    assert invalid.status_code == 400 and "phương án" in invalid.data["detail"]
+    q2.question_number = 9
+    q2.save()
+    duplicate = upload("9-B")
+    assert duplicate.status_code == 400 and "trùng" in duplicate.data["detail"]
+    q1.refresh_from_db()
+    q2.refresh_from_db()
+    assert (q1.correct_answer, q2.correct_answer) == ("", "C")
 
 
 @pytest.mark.django_db
